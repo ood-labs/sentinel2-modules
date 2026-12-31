@@ -1,0 +1,73 @@
+package sentinel:host@0.39.0;
+
+interface links {
+    use sentinel:graphics/types@0.2.0.{diagnostic};
+
+    type link = u32;
+
+    enum link-phase {
+        // Opening or connecting; reads return nothing yet.
+        connecting,
+        open,
+        // The device went away or the connect failed; the host tries again every second.
+        waiting,
+        // Will not retry: the grant, a guard. `words` says which.
+        refused,
+        closed,
+    }
+
+    record peer {
+        id: u32,
+        address: string,
+    }
+
+    record link-state {
+        phase: link-phase,
+        // Why, in words a person reads.
+        words: string,
+        bytes-in: u64,
+        bytes-out: u64,
+        dropped-bytes: u64,
+        refused-writes: u64,
+        // A server's peers now; empty for a client.
+        peers: list<peer>,
+        // How long the last connect waited for its laser discovery round, in milliseconds.
+        laser-check-ms: u32,
+    }
+
+    record chunk {
+        bytes: list<u8>,
+        // Arrival on the clock UDP's datagrams carry.
+        timestamp-ns: u64,
+        // Bytes were dropped just before this chunk.
+        gap: bool,
+        // The peer it came from, for a server; zero otherwise.
+        peer: u32,
+    }
+
+    record read-batch {
+        chunks: list<chunk>,
+        dropped-bytes: u64,
+        drops-per-second: f64,
+    }
+
+    enum write-outcome {
+        queued,
+        // The link's 256 KiB of queued bytes would be passed, or the device is not reading; nothing was queued.
+        full,
+        // Longer than the link sends in 100 ms (TCP: 65536 bytes).
+        too-long,
+        // The app's exit request holds the nodes' sends, or a reload's start gate is shut; nothing was queued.
+        held,
+        // Not open now, or no such peer; nothing was queued.
+        not-open,
+    }
+
+    state: func(handle: link) -> result<link-state, diagnostic>;
+    // At most `limit` bytes, and at most 65536.
+    read: func(handle: link, limit: u32) -> result<read-batch, diagnostic>;
+    // All of `bytes` or none. `peer` names a server's peer; zero for a client.
+    write: func(handle: link, bytes: list<u8>, peer: u32) -> result<write-outcome, diagnostic>;
+    // Its release goes, then it closes.
+    close: func(handle: link) -> result<_, diagnostic>;
+}

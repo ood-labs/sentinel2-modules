@@ -1,0 +1,16 @@
+// OSC In: its parameters,
+// a UDP socket on the host's receive service (`net.udp`), parameter writes
+// with value source `osc` and an Event output through control ports, its
+// status leaves, and the host's preset recall through state-invoke.
+
+package sentinel:osc-in@1.0.0;
+
+world module {
+    import sentinel:state/types@0.1.0;
+    import sentinel:state/params@0.1.0;
+    import sentinel:host/control-ports@0.4.0;
+    import sentinel:host/udp@0.4.0;
+    import sentinel:host/state-access@0.5.0;
+    import sentinel:host/state-invoke@0.11.0;
+    export sentinel:lifecycle/lifecycle@0.1.0;
+}

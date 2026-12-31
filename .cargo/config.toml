@@ -1,0 +1,3 @@
+# `cargo module build citp-server`, typed in this folder.
+[alias]
+module = "run --quiet --manifest-path tools/Cargo.toml --"

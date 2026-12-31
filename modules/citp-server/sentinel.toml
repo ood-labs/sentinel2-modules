@@ -1,0 +1,146 @@
+# CITP Server: a lighting desk lists the looks of a Switcher with their names and pictures and sees which is
+# on air (CITP's MSEX 1.0, 1.1 and 1.2). Written against the public API alone, with no more
+# privilege than any module has: it stands on `sentinel:host/tcp-server@0.43.0`.
+#
+# It only shows. The desk picks a look by DMX, through DMX In, onto the Switcher's own `selected`; nothing that arrives
+# by CITP writes a parameter, calls an action or reaches another node, and it holds no grant by which it could.
+
+[module]
+name = "citp-server"
+display_name = "CITP Server"
+version = "1.0.2"
+category = "output/light"
+search = ["citp", "lighting desk", "media server", "console", "thumbnails"]
+core_api_version = 1
+schema_version = 2
+author = "Sentinel Team"
+license = "MIT"
+description = "Shows the names and pictures of a Switcher's looks on a lighting desk, so its operator sees what each one is."
+tags = ["show/output", "control/dmx", "output/network"]
+rate_hz = 30.0
+
+# Off, it reads nothing, so a Switcher that nothing else shows is held.
+[evaluation]
+stateful = true
+time = true
+effect = true
+demand = "selective"
+
+# It serves while nothing shows it and no cable leaves it.
+[execution]
+demand_root = true
+
+# A Switcher's `look`: its picture, and by `std.transition` which input is on air and whether a fade runs.
+[[inputs]]
+name = "look"
+type = "bundle"
+max_values = "any"
+required = false
+
+[[parameters]]
+name = "serve"
+type = "bool"
+label = "Serve"
+description = "Show the looks to a lighting desk. Anyone on that network can then see the looks' names and pictures: CITP has no password. Tried with a stand-in desk, and with no real one yet."
+default = false
+order = 1
+
+[[parameters]]
+name = "network"
+type = "enum"
+label = "Network"
+description = "The network the desk is on. It serves there and nowhere else. A network that leaves the computer stops it until it returns. A desk finds it by itself, which is untried on a Mac; one that asks for an address takes the one Status gives as Listening."
+dynamic_options = true
+default = "none"
+order = 2
+ui = { control = "dropdown" }
+
+[[parameters]]
+name = "server_name"
+type = "text"
+label = "Name on the Desk"
+description = "What the desk lists it as. Give two of them two names."
+default = "Sentinel 2"
+order = 3
+
+[[parameters]]
+name = "looks"
+type = "text"
+label = "Look Names"
+description = "The looks' names in the Switcher's order: the first is its input 0. A row left blank reads Look and its number. With no rows, each look is listed once it has been on air; with rows, only those."
+default = "[]"
+order = 4
+ui.control = "records"
+ui.records.id_field = "id"
+ui.records.label_field = "name"
+ui.records.max_records = 64
+ui.records.add = "Add Name"
+ui.records.fields = [
+  { name = "name", label = "Name", kind = "text" },
+]
+
+[[parameters]]
+name = "dmx_protocol"
+type = "enum"
+label = "Desk Sends By"
+description = "How the desk sends its Folder and Look channels, told to the desk so it can match its fixture to this server. It changes nothing here: DMX In is what hears them."
+options = ["none", "artnet", "sacn"]
+default = "none"
+order = 5
+group = "Desk's Channels"
+ui = { control = "dropdown", option_labels = { none = "Not said", artnet = "Art-Net", sacn = "sACN" } }
+
+[[parameters]]
+name = "dmx_universe"
+type = "int"
+label = "Universe"
+description = "The universe of the two channels: an Art-Net Port-Address from 0 to 32767, or an sACN universe from 1 to 63999."
+min = 0.0
+max = 63999.0
+step = 1.0
+default = 0
+order = 6
+group = "Desk's Channels"
+randomize = false
+
+[[parameters]]
+name = "dmx_channel"
+type = "int"
+label = "First Channel"
+description = "The desk's Folder channel; the next one is its Look channel. For the desk to pick the looks, add a mapping in DMX In: the Look channel's Universe and Channel, Bits 8, Target the Switcher's Look, Writes number, At 0 = 0, At full = 255. The Switcher keeps its last picture on a number with no look, or goes black where its Fallback is Black."
+min = 1.0
+max = 511.0
+step = 1.0
+default = 1
+order = 7
+group = "Desk's Channels"
+randomize = false
+
+[[actions]]
+name = "picture"
+label = "Picture This Look"
+description = "Takes the picture of the look on air again, once no fade runs."
+
+[[actions]]
+name = "forget_pictures"
+label = "Forget Pictures"
+description = "Takes every look's picture away. Each is pictured again a second after it goes on air."
+
+[[ui.views]]
+name = "body"
+record = "views/body.json"
+size = [250, 68]
+
+# Both on the network its `network` parameter names and on no other.
+[permissions."net.tcp"]
+reasoning = "Serve the looks' names and pictures to a lighting desk on the network a person picked"
+optional = true
+listen_any = true
+listen_interface_from_param = "network"
+
+[permissions."net.udp"]
+reasoning = "Tell lighting desks on that network where the server is, through CITP's two multicast groups"
+optional = true
+bind = [{ address = "0.0.0.0", port = 0 }]
+multicast_from_grant = true
+bind_interface_from_param = "network"

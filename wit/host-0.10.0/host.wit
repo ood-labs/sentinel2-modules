@@ -1,0 +1,13 @@
+package sentinel:host@0.10.0;
+
+// The demand a selective node makes before evaluation 0, exported by the
+// node. Without it a selective node reads every input in
+// evaluation 0, and the host warns.
+interface first-report {
+    // Called once as the node loads, before evaluation 0, with its state as
+    // the project holds it (empty when it holds none). The node reports what
+    // it reads in evaluation 0 with `evaluation.report-demand`, from its
+    // stored parameter values and that state, as it reports at the end of an
+    // evaluation.
+    report: func(state: list<u8>);
+}

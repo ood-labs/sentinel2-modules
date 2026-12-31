@@ -1,0 +1,11 @@
+[package]
+name = "sentinel-dmx"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT"
+description = "Name-based ids for Sentinel 2 modules that lighting equipment lists"
+
+[workspace]
+
+[dependencies]

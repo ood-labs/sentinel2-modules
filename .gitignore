@@ -1,0 +1,5 @@
+target/
+# Written by each build from wit/.
+modules/*/src/bindings.rs
+shared/*/Cargo.lock
+.DS_Store

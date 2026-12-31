@@ -1,0 +1,25 @@
+package sentinel:host@0.26.0;
+
+interface texture-readback-converted {
+    use sentinel:graphics/types@0.2.0.{texture, buffer, diagnostic};
+
+    // A region of the source in its own texels; both sides even and above 0
+    // (the even region inside an odd frame).
+    record region { x: u32, y: u32, width: u32, height: u32 }
+
+    // Where the pack put the region in the target: its Y rows from byte 0,
+    // then its interleaved Cb Cr rows from `uv-offset`, each `pitch` bytes
+    // apart (256-byte aligned), `size` bytes in all.
+    record nv12-layout { width: u32, height: u32, pitch: u32, uv-offset: u64, size: u64 }
+
+    // Records the pack of `source`'s region into `target`, BT.709 limited
+    // range from the working space (scene-linear ACEScg), into this tick's
+    // GPU work: nothing is submitted, waited on or mapped. The module reads
+    // the bytes back through `buffer-transfer`'s read-request and read-poll,
+    // as it reads any buffer, so `target` needs storage and copy-src usage.
+    // Each refusal says why: an odd or empty region, a region outside the
+    // source, a source other than an rgba16f texture, a target under the
+    // layout's size or without storage usage, a call outside a tick
+    // (`unsupported`, as in a background job).
+    pack-nv12: func(source: texture, target: buffer, area: region) -> result<nv12-layout, diagnostic>;
+}

@@ -1,0 +1,15 @@
+package sentinel:host@0.11.0;
+
+// Invokes an action on a path, as MCP's invoke and a Script's
+// `sentinel.invoke` do: the transport's actions, the preset groups' actions
+// and a module's declared actions. The manifest's `[state] invoke` names the
+// path prefixes the node may invoke; a path outside them is refused, and a
+// laser's arm is refused whatever they name (it is the person's alone). The
+// host runs the action on the same engines a Script's invoke reaches, so its
+// effect is the same from every tier.
+interface state-invoke {
+    // `args-json` is one JSON value, an object for every action the host
+    // serves (`{}` when the action takes none). The answer is the action's
+    // result as JSON text; the error says why the host refused it.
+    invoke: func(path: string, args-json: string) -> result<string, string>;
+}

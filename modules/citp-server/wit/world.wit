@@ -1,0 +1,30 @@
+// CITP Server: a lighting desk lists a Switcher's looks with their
+// names and pictures. One bundle in; a TCP server on the network a person
+// picked and datagrams that say where it is; the look drawn small, packed by
+// the host and read back; a worker for the JPEGs, which its state
+// keeps; its status.
+
+package sentinel:citp-server@1.0.0;
+
+world module {
+    import sentinel:state/types@0.1.0;
+    import sentinel:state/params@0.1.0;
+    import sentinel:graphics/types@0.2.0;
+    import sentinel:graphics/gpu@0.2.0;
+    import sentinel:bundles/bundles@1.0.0;
+    import sentinel:node-context/context@0.1.0;
+    import sentinel:host/buffer-transfer@0.4.0;
+    import sentinel:host/control-ports@0.4.0;
+    import sentinel:host/udp@0.4.0;
+    import sentinel:host/background@0.5.0;
+    import sentinel:host/state-access@0.5.0;
+    import sentinel:host/parameter-options@0.6.0;
+    import sentinel:host/evaluation@0.8.0;
+    import sentinel:host/network-interfaces@0.13.0;
+    import sentinel:host/texture-readback-converted@0.26.0;
+    import sentinel:host/links@0.39.0;
+    import sentinel:host/tcp-server@0.43.0;
+    export sentinel:lifecycle/lifecycle@0.1.0;
+    export sentinel:host/background-job@0.5.0;
+    export sentinel:host/first-report@0.10.0;
+}

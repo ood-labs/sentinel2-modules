@@ -1,0 +1,80 @@
+package sentinel:host@0.4.0;
+
+interface buffer-transfer {
+    use sentinel:graphics/types@0.2.0.{buffer, diagnostic};
+    type ticket = u32;
+    record completed-read { generation: u64, bytes: list<u8> }
+    // All GPU work goes through the existing drain. Poll below only inspects
+    // completion state; it never calls wgpu Device::poll or Queue::submit.
+    write: func(handle: buffer, offset: u64, bytes: list<u8>) -> result<_, diagnostic>;
+    read-request: func(handle: buffer, offset: u64, length: u64, generation: u64) -> result<ticket, diagnostic>;
+    read-poll: func(handle: ticket) -> result<option<completed-read>, diagnostic>;
+    read-release: func(handle: ticket) -> result<_, diagnostic>;
+}
+
+// The host's clock, a node's control and event ports, and writes to the
+// parameters its manifest names.
+interface control-ports {
+    use sentinel:graphics/types@0.2.0.{diagnostic};
+    record clock-snapshot {
+        monotonic-ns: u64,
+        master-tick: u64,
+        control-tick: u64,
+        control-period-ns: u64,
+    }
+    record signal-value { value: f32, tick-stamp: u64, stale: bool }
+    record event-record {
+        source-id: u32, sequence: u32, timestamp-ns: u64,
+        intra-frame-offset: f32, event-type: u16, payload-len: u16,
+        payload: tuple<f32, f32, f32, f32>,
+    }
+    record event-batch {
+        records: list<event-record>, missed: u64, overflow: u64,
+        interval-ns: u64, missed-per-second: f64, overflow-per-second: f64,
+    }
+    enum control-source { midi, osc, dmx }
+    clock: func() -> result<clock-snapshot, diagnostic>;
+    signal-read: func(port: string) -> result<option<signal-value>, diagnostic>;
+    signal-write: func(port: string, value: f32) -> result<_, diagnostic>;
+    event-read: func(port: string, limit: u32) -> result<event-batch, diagnostic>;
+    event-write: func(port: string, records: list<event-record>) -> result<_, diagnostic>;
+    parameter-write: func(target: string, value-json: string, source: control-source) -> result<_, diagnostic>;
+}
+
+interface udp {
+    use sentinel:graphics/types@0.2.0.{diagnostic};
+    type socket = u32;
+    type schedule = u32;
+    record endpoint { address: string, port: u16 }
+    record bind-options {
+        local: endpoint, reuse-address: bool, broadcast: bool,
+        multicast-interface: string, multicast-ttl: u8, multicast-loopback: bool,
+    }
+    record datagram { peer: endpoint, bytes: list<u8>, timestamp-ns: u64 }
+    record receive-batch {
+        datagrams: list<datagram>, dropped: u64, interval-ns: u64, drops-per-second: f64,
+    }
+    enum byte-order { little-endian, big-endian }
+    record sequence-field {
+        offset: u32, width: u8, order: byte-order, first: u32, minimum: u32, maximum: u32,
+    }
+    record scheduled-datagram {
+        key: string, destination: endpoint, bytes: list<u8>,
+        period-ns: u64, first-deadline-ns: u64, sequence: option<sequence-field>,
+    }
+    record destination-stat {
+        key: string, destination: endpoint, sent: u64, dropped: u64,
+        interval-ns: u64, sent-per-second: f64, drops-per-second: f64,
+    }
+    bind: func(options: bind-options) -> result<socket, diagnostic>;
+    local-address: func(handle: socket) -> result<endpoint, diagnostic>;
+    send: func(handle: socket, destination: endpoint, bytes: list<u8>) -> result<_, diagnostic>;
+    recv: func(handle: socket, limit: u32) -> result<receive-batch, diagnostic>;
+    join-multicast: func(handle: socket, group: string, network-interface: string) -> result<_, diagnostic>;
+    leave: func(handle: socket, group: string, network-interface: string) -> result<_, diagnostic>;
+    schedule-open: func(handle: socket) -> result<schedule, diagnostic>;
+    schedule-replace: func(handle: schedule, packets: list<scheduled-datagram>) -> result<_, diagnostic>;
+    schedule-state: func(handle: schedule) -> result<list<destination-stat>, diagnostic>;
+    schedule-close: func(handle: schedule) -> result<_, diagnostic>;
+    close: func(handle: socket) -> result<_, diagnostic>;
+}

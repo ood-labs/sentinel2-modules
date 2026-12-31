@@ -1,0 +1,27 @@
+package sentinel:bundles@1.0.0;
+
+interface bundles {
+    use sentinel:state/types@0.1.0.{value};
+    use sentinel:graphics/types@0.2.0.{diagnostic};
+
+    enum member-kind { texture, buffer, control, event, audio }
+
+    record member {
+        key: string,
+        kind: member-kind,
+    }
+
+    record control-member {
+        key: string,
+        value: value,
+    }
+
+    // A bundle output's control members in this evaluation.
+    publish: func(port: string, members: list<control-member>) -> result<_, diagnostic>;
+    // The members of the bundle reaching a bundle input in this evaluation,
+    // its audio members among them.
+    members: func(port: string) -> result<list<member>, diagnostic>;
+    // A control member of the bundle reaching a bundle input; none while it
+    // is absent or of another kind.
+    read: func(port: string, key: string) -> result<option<value>, diagnostic>;
+}

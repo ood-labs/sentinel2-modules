@@ -1,0 +1,38 @@
+[package]
+name = "osc-in"
+version = "1.0.0"
+edition = "2021"
+publish = false
+license = "MIT"
+description = "OSC In: receives OSC on a UDP port through the host's net.udp receive service and writes mapped parameters with value source osc."
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wit-bindgen-rt = { version = "=0.44.0", features = ["bitflags"] }
+# OSC 1.0 decoding and address-pattern matching, the version the workspace
+# admits (MIT or Apache-2.0).
+rosc = "=0.11.4"
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = "=1.0.157"
+
+[package.metadata.component]
+package = "sentinel:osc-in"
+
+[package.metadata.component.target]
+path = "wit"
+world = "module"
+
+[package.metadata.component.target.dependencies]
+"sentinel:graphics" = { path = "../../wit/graphics-0.2.0" }
+"sentinel:host" = { path = "../../wit/host-0.11.0" }
+"sentinel:host-v5" = { path = "../../wit/host-0.5.0" }
+"sentinel:host-v4" = { path = "../../wit/host-0.4.0" }
+"sentinel:lifecycle" = { path = "../../wit/lifecycle-0.1.0" }
+"sentinel:state" = { path = "../../wit/state-0.1.0" }
+
+[profile.release]
+strip = "debuginfo"

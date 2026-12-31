@@ -1,0 +1,47 @@
+[package]
+name = "citp-server"
+version = "1.0.0"
+edition = "2021"
+publish = false
+license = "MIT"
+description = "CITP Server: a Switcher's looks, their names and pictures, on a lighting desk, through the host's TCP server and UDP."
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wit-bindgen-rt = { version = "=0.44.0", features = ["bitflags"] }
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = "=1.0.157"
+# JPEG alone, both ways.
+image = { version = "=0.25.10", default-features = false, features = ["jpeg"] }
+# Makes the id that names a server by its project and node.
+sentinel-dmx = { path = "../../shared/sentinel-dmx" }
+
+[package.metadata.component]
+package = "sentinel:citp-server"
+
+[package.metadata.component.target]
+path = "wit"
+world = "module"
+
+[package.metadata.component.target.dependencies]
+"sentinel:bundles" = { path = "../../wit/bundles-1.0.0" }
+"sentinel:graphics" = { path = "../../wit/graphics-0.2.0" }
+"sentinel:host-v10" = { path = "../../wit/host-0.10.0" }
+"sentinel:host-v13" = { path = "../../wit/host-0.13.0" }
+"sentinel:host-v26" = { path = "../../wit/host-0.26.0" }
+"sentinel:host-v39" = { path = "../../wit/host-0.39.0" }
+"sentinel:host-v4" = { path = "../../wit/host-0.4.0" }
+"sentinel:host" = { path = "../../wit/host-0.43.0" }
+"sentinel:host-v5" = { path = "../../wit/host-0.5.0" }
+"sentinel:host-v6" = { path = "../../wit/host-0.6.0" }
+"sentinel:host-v8" = { path = "../../wit/host-0.8.0" }
+"sentinel:lifecycle" = { path = "../../wit/lifecycle-0.1.0" }
+"sentinel:node-context" = { path = "../../wit/node-context-0.1.0" }
+"sentinel:state" = { path = "../../wit/state-0.1.0" }
+
+[profile.release]
+strip = "debuginfo"

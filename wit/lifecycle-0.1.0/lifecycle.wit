@@ -1,0 +1,18 @@
+package sentinel:lifecycle@0.1.0;
+
+interface lifecycle {
+    /// One-shot constructor called immediately after instantiation. Modules
+    /// initialize derived state, perform any setup that should not run on
+    /// every tick, register subscriptions or allocate host resources.
+    init: func();
+
+    /// Per-tick entry. Host hands current state bytes; module returns the
+    /// next-tick state bytes. A trap returned from this call is caught at
+    /// the host boundary and triggers the quarantine-then-reinstantiate
+    /// recovery path.
+    process: func(state: list<u8>) -> list<u8>;
+
+    /// Out-of-band event delivery. Used by the host to deliver subscription
+    /// events between ticks.
+    on-event: func(name: string, payload: list<u8>);
+}

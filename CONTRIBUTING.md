@@ -1,0 +1,58 @@
+# Changing a module
+
+You can work in any editor, or let an agent do it: [AGENTS.md](AGENTS.md) tells it what it needs.
+
+## See your change running
+
+1. Raise `version` in the module's `sentinel.toml`, for example from `1.0.2` to `1.0.3`. Sentinel 2 brings its own copy of the
+   module, and the version is how you tell the two apart in the Library.
+2. Put it into your Sentinel 2:
+
+   ```sh
+   cargo module install citp-server
+   ```
+
+   This copies the built module into `.sentinel/store` in your home folder. Sentinel 2 can be open meanwhile.
+3. Add the node from the Library or by typing its name in the Graph, and pick the row with your version.
+
+`cargo module remove citp-server` takes yours out again. The copy that came with Sentinel 2 is never touched. A project
+that uses your version may not run without it, so switch its node back first.
+
+## Test it
+
+```sh
+cargo module test citp-server
+```
+
+This runs the module's own tests on your computer, without Sentinel 2. A change to how a protocol is read or written needs a
+test with the bytes in it. Then try the node in Sentinel 2, and with the real device if you have it.
+
+If a module sends or listens, try it on `127.0.0.1` first, which stays on your computer. Know what is connected before you let
+it reach a network with stage equipment on it.
+
+## If you need more of Sentinel 2's interface
+
+`wit/` holds the interfaces these modules use. Sentinel 2 has more. Your own Sentinel 2 brings all of them in its `wit/`
+folder. To use one:
+
+1. Copy its interface into `wit/<package>-<version>/`, keeping its `package` line.
+2. Name it in the module's `wit/world.wit`.
+3. Add its folder to `[package.metadata.component.target.dependencies]` in the module's `Cargo.toml`.
+
+With a second version of a package, the generated code puts the version into the name: `sentinel::graphics` becomes
+`sentinel::graphics0_2_0`. The compiler points at each place.
+
+## Send it
+
+Open a pull request. Keep it to one module where you can, and say:
+
+- what it does now that it didn't before,
+- what you tried it with: the desk, the device or the program, with its version, and what you saw. "Not tried with a real desk"
+  is a fine answer, as long as it's said.
+
+Update the module's README if what it says is no longer true.
+
+We build it, read it and run it. A change we accept ships in the next Sentinel 2, with your name.
+
+By sending a change you put it under this repository's [MIT license](LICENSE), and you say that it's yours to give. If part of
+it comes from somewhere else, name the source and its license. We can't take code under the GPL, LGPL or AGPL.

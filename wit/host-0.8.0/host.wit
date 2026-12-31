@@ -1,0 +1,48 @@
+package sentinel:host@0.8.0;
+
+// What the node's manifest declares about its evaluation, as the host
+// admitted it, and the demand a selective node reports.
+interface evaluation {
+    use sentinel:graphics/types@0.2.0.{diagnostic};
+
+    enum demand {
+        // Reads every input in every evaluation.
+        all,
+        // Reports at the end of each evaluation what it reads in the next.
+        selective,
+    }
+
+    enum hold {
+        // Holding keeps its state and stops its own time.
+        pause,
+        // Never held.
+        never,
+    }
+
+    // The defaults are safe: a definition that declares nothing is
+    // stateful and time-dependent, so it is never skipped.
+    record declaration {
+        stateful: bool,
+        time: bool,
+        effect: bool,
+        live-input: bool,
+        // In the node's own ticks.
+        latency: u32,
+        // 0 evaluates once with the whole elapsed delta after missed ticks;
+        // N evaluates up to N times.
+        catch-up-substeps: u32,
+        reset-on-seek: bool,
+        demand: demand,
+        hold: hold,
+        reset-on-wake: bool,
+        // Hertz; none is every evaluation.
+        rate: option<f64>,
+    }
+
+    declared: func() -> declaration;
+
+    // A selective node's demand for its next evaluation: the inputs it reads, by name, and the targets of
+    // its activation slots it keeps on, as `relations.targets` names
+    // them. A node that declares `demand = all` is refused.
+    report-demand: func(inputs: list<string>, activations: list<string>) -> result<_, diagnostic>;
+}

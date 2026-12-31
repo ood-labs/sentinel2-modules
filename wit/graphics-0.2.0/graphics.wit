@@ -1,0 +1,101 @@
+package sentinel:graphics@0.2.0;
+
+interface types {
+    // Opaque generation-bearing handles. Zero is never an allocated handle.
+    type texture = u32;
+    type buffer = u32;
+    type sampler = u32;
+    type shader = u32;
+    type candidate-id = u64;
+    enum texture-format { rgba8-unorm, rgba16-float, r32-float, bgra8-unorm-srgb, depth32-float }
+    record extent3d { width: u32, height: u32, depth: u32 }
+    enum diagnostic-scope { active-revision, candidate }
+    record source-location { file: string, line: u32, column: u32, text: string }
+    record diagnostic {
+        stage: string,
+        code: string,
+        message: string,
+        source: option<source-location>,
+        binding: option<string>,
+        revision: string,
+        scope: diagnostic-scope,
+        tick: option<u64>,
+    }
+    // Source coordinates are one-based; generated ranges are inclusive.
+    record source-span {
+        generated-start-line: u32,
+        generated-end-line: u32,
+        file: string,
+        source-start-line: u32,
+        source-lines: list<string>,
+    }
+    type source-map = list<source-span>;
+    enum shader-stage { compute, fragment }
+    enum binding-access { read-only, write-only, read-write }
+    enum sampler-filter { nearest, linear }
+    enum sampler-wrap { clamp-to-edge, repeat, mirror-repeat }
+    enum binding-kind { uniform-buffer, storage-buffer, storage-texture, sampled-texture, filtering-sampler, non-filtering-sampler }
+    record binding-layout-entry {
+        slot: u32,
+        kind: binding-kind,
+        access: binding-access,
+        texture-format: option<texture-format>,
+        min-binding-size: u64,
+    }
+    record uniform-member {
+        name: string,
+        wgsl-type: string,
+        offset: u32,
+        size: u32,
+        alignment: u32,
+        array-stride: option<u32>,
+    }
+    record uniform-layout {
+        slot: u32,
+        size: u32,
+        alignment: u32,
+        members: list<uniform-member>,
+    }
+    record ready-shader {
+        handle: shader,
+        uniforms: list<uniform-layout>,
+    }
+    // ready means the device-specific pipeline already exists, not just WGSL.
+    variant shader-admission-status { pending, ready(ready-shader), failed(diagnostic) }
+    variant binding-resource {
+        texture-handle(texture),
+        buffer-handle(buffer),
+        uniform-data(list<u8>),
+        sampler-handle(sampler),
+    }
+    record binding { slot: u32, access: binding-access, payload: binding-resource }
+}
+
+interface gpu {
+    use types.{texture, buffer, sampler, shader, candidate-id, texture-format,
+        extent3d, diagnostic, source-map, shader-stage, sampler-filter,
+        sampler-wrap, binding-layout-entry, shader-admission-status, binding};
+    allocate-texture: func(size: extent3d, format: texture-format, usage: u32) -> result<texture, diagnostic>;
+    destroy-texture: func(handle: texture) -> result<_, diagnostic>;
+    allocate-buffer: func(size: u64, usage: u32) -> result<buffer, diagnostic>;
+    destroy-buffer: func(handle: buffer) -> result<_, diagnostic>;
+    register-shader: func(label: string, wgsl: string) -> result<shader, diagnostic>;
+    register-fragment-shader: func(label: string, wgsl: string) -> result<shader, diagnostic>;
+    destroy-shader: func(handle: shader) -> result<_, diagnostic>;
+    allocate-sampler: func(filter: sampler-filter, wrap: sampler-wrap) -> result<sampler, diagnostic>;
+    destroy-sampler: func(handle: sampler) -> result<_, diagnostic>;
+    // Admission owns parse/validation/reflection and pipeline creation off tick.
+    // Compute uses target-format none; fragment requires its render target format.
+    submit-shader: func(label: string, wgsl: string, stage: shader-stage,
+        layout: list<binding-layout-entry>, target-format: option<texture-format>,
+        sources: source-map) -> result<candidate-id, diagnostic>;
+    shader-status: func(candidate: candidate-id) -> result<shader-admission-status, diagnostic>;
+    cancel-shader: func(candidate: candidate-id) -> result<_, diagnostic>;
+    // These record into host-owned work; neither submits nor polls the device.
+    dispatch-compute: func(shader-id: shader, bindings: list<binding>, workgroups: extent3d) -> result<_, diagnostic>;
+    draw-fullscreen: func(shader-id: shader, bindings: list<binding>, target: texture) -> result<_, diagnostic>;
+    set-output-texture: func(port: string, handle: texture) -> result<_, diagnostic>;
+    get-input-texture: func(port: string) -> result<texture, diagnostic>;
+    // Host always replaces guest-supplied revision/scope/tick with its context.
+    report-diagnostic: func(value: diagnostic) -> result<_, diagnostic>;
+}

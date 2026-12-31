@@ -1,0 +1,52 @@
+package sentinel:state@0.1.0;
+
+interface types {
+    // JSON-shaped value. WIT does not yet permit recursive variants, so
+    // nested list / record cases ship as opaque JSON-encoded strings; the
+    // host parses them back to the rich Rust enum on the other side.
+    // Real binary payloads (textures, buffers) cross via
+    // sentinel:graphics handles, never this enum.
+    variant value {
+        null,
+        boolean(bool),
+        integer(s64),
+        float(f64),
+        text(string),
+        bytes(list<u8>),
+        json-encoded(string),
+    }
+
+    // Hybrid Logical Clock timestamp. Wall-clock high bits + monotonic
+    // counter low bits.
+    record hlc {
+        wall:    u64,
+        counter: u32,
+    }
+
+    record path-affordance {
+        path:     string,
+        kind:     string,
+        readable:  bool,
+        writable:  bool,
+        invocable: bool,
+    }
+}
+
+// Typed parameter accessors. Modules read
+// declared parameters by name; the host resolves the name against the
+// per-instance namespace `/sentinel/modules/<id>/params/<name>` in the
+// underlying StateTree. The per-instance prefix is attached when the
+// module is instantiated.
+//
+// Naming note: reads return `result<T, string>` rather than `option<T>`
+// or a plain `T` so the typed-accessor surface can distinguish "not set",
+// "wrong type", and "not bound to an instance namespace" cases for
+// debugging. `Err(_)` on
+// a declared param is a module bug (the manifest contract guarantees
+// presence at instantiation).
+interface params {
+    get-float: func(name: string) -> result<f64, string>;
+    get-int:   func(name: string) -> result<s64, string>;
+    get-bool:  func(name: string) -> result<bool, string>;
+    get-text:  func(name: string) -> result<string, string>;
+}

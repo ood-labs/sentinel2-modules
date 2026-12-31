@@ -1,0 +1,11 @@
+package sentinel:node-context@0.1.0;
+
+interface context {
+    use sentinel:graphics/types@0.2.0.{extent3d, diagnostic};
+    // One declared parameter in the caller's bound namespace. JSON preserves
+    // vector/color values without changing the original typed accessors.
+    parameter-json: func(name: string) -> result<string, diagnostic>;
+    // Metadata of the currently bound input; none before an upstream texture
+    // arrives. This observes only and performs no allocation or device work.
+    input-extent: func(port: string) -> result<option<extent3d>, diagnostic>;
+}

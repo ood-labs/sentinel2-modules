@@ -1,0 +1,21 @@
+package sentinel:host@0.6.0;
+
+// Options a module supplies for a parameter at run time, for pickers whose
+// choices the module discovers (a sender list, a device list). The
+// parameter's manifest entry declares `dynamic_options = true`.
+interface parameter-options {
+    use sentinel:graphics/types@0.2.0.{diagnostic};
+
+    record option-entry {
+        // The value written to the parameter when the option is chosen.
+        value: string,
+        // What the Inspector shows; the value when empty.
+        label: string,
+    }
+
+    // Replaces the parameter's options: at most 256 entries, each value
+    // and label 256 bytes or fewer. The parameter's current value stays
+    // when it is not in the list, and the Inspector marks it missing. A
+    // parameter without `dynamic_options` answers `invalid-value`.
+    set-options: func(parameter: string, options: list<option-entry>) -> result<_, diagnostic>;
+}

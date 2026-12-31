@@ -1,0 +1,63 @@
+package sentinel:host@0.5.0;
+
+// Off-tick work for a WASM module. Native plugins own their threads and use
+// the native `wake` entry instead.
+interface background {
+    use sentinel:graphics/types@0.2.0.{diagnostic};
+    type job = u32;
+    variant job-state { pending, done(list<u8>), failed(diagnostic), cancelled }
+    // Runs this module's `background-job.run` export in a second store of the
+    // same module on a host worker: its own 256 MiB memory cap, a 10 s epoch
+    // budget, and user-initiated QoS on macOS. One job per node at a time;
+    // another submit returns `would-block`. Input and result are at most
+    // 16 MiB each. Removing or reloading the node cancels its job.
+    submit: func(input: list<u8>) -> result<job, diagnostic>;
+    // Observes only. A finished job commits its held texture writes, then
+    // wakes the node, so the tick that sees `done` can publish the texture.
+    poll: func(handle: job) -> result<job-state, diagnostic>;
+    cancel: func(handle: job) -> result<_, diagnostic>;
+}
+
+// Exported by a module that submits background jobs. The job's store sees
+// project-assets, texture-upload (held until the job finishes), the params
+// accessors and node-context reads. It sees no StateTree writes, events, GPU
+// recording, control ports, UDP, MIDI or stream senders.
+interface background-job {
+    run: func(input: list<u8>) -> result<list<u8>, string>;
+}
+
+// Reads and writes of Sentinel's state tree, where every value has a path.
+interface state-access {
+    use sentinel:state/types@0.1.0.{value, hlc, path-affordance};
+    use sentinel:graphics/types@0.2.0.{diagnostic};
+    enum value-source { user, expression, script, agent, control-output, audio-tap, midi, osc, dmx, internal }
+    record stamped-value { value: value, at: hlc, source: value-source }
+    record conflict {
+        path: string,
+        expected: hlc,
+        current: hlc,
+        current-value: value,
+        current-source: value-source,
+    }
+    // A conflict and a human cooldown are outcomes, not errors.
+    variant write-outcome {
+        committed(hlc),
+        conflict(conflict),
+        human-cooldown(u32),
+    }
+    // A path without a leading `/` names a leaf under the node's own
+    // `/sentinel/modules/<id>/` (`status/size`), in every call here and in
+    // event-feed's `subscribe`.
+    // Any path the node's principal may read; none when the path is unset.
+    get: func(path: string) -> result<option<stamped-value>, diagnostic>;
+    // Writes carry source `script`. They reach the node's own
+    // `/sentinel/modules/<id>/status/` subtree and the write prefixes its
+    // manifest declares and its approval grants; elsewhere they are
+    // `capability-denied`. A path inside a human edit's cooldown answers
+    // human-cooldown with the milliseconds remaining, whatever the stamp.
+    set: func(path: string, val: value) -> result<write-outcome, diagnostic>;
+    set-if: func(path: string, val: value, expected: hlc) -> result<write-outcome, diagnostic>;
+    // A branch's children with their real affordances, at most `limit`
+    // (4,096 or fewer).
+    %list: func(path: string, limit: u32) -> result<list<path-affordance>, diagnostic>;
+}

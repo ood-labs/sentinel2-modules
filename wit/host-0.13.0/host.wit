@@ -1,0 +1,24 @@
+package sentinel:host@0.13.0;
+
+// The machine's network interfaces, under the `net.udp` grant, so a module can offer the
+// person an interface to bind (`bind_interface_from_param`). Read from `getifaddrs` on
+// macOS and Linux and `GetAdaptersAddresses` on Windows.
+interface network-interfaces {
+    use sentinel:graphics/types@0.2.0.{diagnostic};
+    // An address with its prefix length.
+    record interface-address {
+        address: string,
+        prefix: u8,
+    }
+    record network-interface {
+        name: string,
+        index: u32,
+        ipv4: list<interface-address>,
+        ipv6: list<interface-address>,
+        up: bool,
+        loopback: bool,
+        broadcast: bool,
+        multicast: bool,
+    }
+    local-interfaces: func() -> result<list<network-interface>, diagnostic>;
+}

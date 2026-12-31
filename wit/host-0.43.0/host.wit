@@ -1,0 +1,31 @@
+package sentinel:host@0.43.0;
+
+interface tcp-server {
+    use sentinel:graphics/types@0.2.0.{diagnostic};
+    use sentinel:host/links@0.39.0.{link};
+
+    record listen-options {
+        // An address of this computer, or 0.0.0.0 for every network it is on.
+        address: string,
+        // Zero for a free port the system chooses, which needs `listen_any`; `listening` says which.
+        port: u16,
+        // The most callers held at once, 1 to 16; one more waits a quarter of a second for a place and is then turned away.
+        peers: u8,
+    }
+
+    record endpoint {
+        address: string,
+        port: u16,
+    }
+
+    // A server for devices that call in. Returns at once; the port is taken on the link's thread. A node's call with the
+    // options of a server the node holds (a store before a reload, a rebuild) takes that server.
+    listen-on: func(options: listen-options) -> result<link, diagnostic>;
+
+    // Where the server stands now; none while it is not open, and none for a link that is no server.
+    listening: func(server: link) -> result<option<endpoint>, diagnostic>;
+
+    // Lets one caller go: what was written to it before goes first, nothing more is read from it, and the server and its other
+    // callers go on. False when the server holds no such peer.
+    drop-peer: func(server: link, peer: u32) -> result<bool, diagnostic>;
+}

@@ -1,0 +1,104 @@
+# OSC In: a module on the host's `net.udp` receive service, in the control rate domain.
+# It listens on the UDP port its parameters name, decodes each datagram as
+# OSC 1.0 (bundles opened, their time tags not waited for) and writes each
+# mapped message's argument to its target parameter with value source `osc`:
+# a control-sourced write, recorded with its source and never undone. Each
+# message also leaves on `events` as an Event of kind 16, stamped with its
+# arrival on the host's monotonic clock, its first four arguments as the
+# payload (numbers as they are, anything else 0).
+#
+# The port it listens on and the parameters it writes are the ones a person
+# sets and maps: the manifest asks for them (`bind_from_grant`,
+# `parameter_paths_from_grant`). A laser's arm is never one of them.
+#
+# It recalls presets too:
+# `/sentinel/presets/recall` with a preset's name, `/sentinel/presets/<name>/
+# recall` with a press, and a mapping whose target is a preset's path, each
+# an invoke of the host's preset recall or morph under `[state] invoke`.
+# Status leaves:
+# `status/message`, `status/listening`, `status/received` (datagrams),
+# `status/dropped` (datagrams the receive ring dropped), `status/malformed`,
+# `status/messages`, `status/written`, `status/refused`, `status/unmapped`,
+# `status/presets_recalled`, `status/presets_refused`,
+# `status/events_dropped`, `status/last_address` and
+# `status/last_arrival_ns`.
+
+[module]
+name = "osc-in"
+display_name = "OSC In"
+version = "1.1.4"
+category = "source/osc"
+search = ["phone", "tablet", "remote"]
+core_api_version = 1
+rate_domain = "control"
+author = "Sentinel Team"
+license = "MIT"
+description = "Receives OSC on a UDP port, writes each mapped message's argument to its target parameter and recalls presets."
+tags = ["starter/input", "control/osc", "control/input", "input/network"]
+
+# It reads the network, so its messages keep their arrival order and in
+# deterministic mode its readings come from the input log.
+[evaluation]
+live_input = true
+
+# A demand root, as External In: it listens, writes the parameters it maps and
+# recalls presets while nothing shows it and no cable leaves it.
+[execution]
+demand_root = true
+
+# The host's preset recall and morph, its one reach beyond its own node's
+# parameters.
+[state]
+invoke = ["/sentinel/presets/actions/recall", "/sentinel/presets/actions/morph"]
+
+[permissions."net.udp"]
+reasoning = "Receive OSC on the UDP port a person sets and write the parameters a person maps, with value source osc"
+optional = true
+bind_from_grant = true
+parameter_paths_from_grant = true
+control_sources = ["osc"]
+
+[[outputs]]
+name = "events"
+type = "event"
+required = false
+
+[[parameters]]
+name = "address"
+type = "text"
+label = "Listen On"
+description = "The local IP address it receives on: 0.0.0.0 for every interface, 127.0.0.1 for this machine alone."
+default = "0.0.0.0"
+order = 1
+
+[[parameters]]
+name = "port"
+type = "int"
+label = "Port"
+description = "The UDP port it receives OSC on."
+min = 1.0
+max = 65535.0
+step = 1.0
+default = 9000
+order = 2
+randomize = false
+
+[[parameters]]
+name = "mappings"
+type = "text"
+label = "Mappings"
+description = "Each mapping writes one argument of the messages its OSC address names to a target parameter, or recalls the preset a target's path names when the argument reads 0.5 or more."
+default = "[]"
+order = 3
+ui.control = "records"
+ui.records.id_field = "id"
+ui.records.label_field = "address"
+ui.records.max_records = 64
+ui.records.add = "Add Mapping"
+ui.records.fields = [
+  { name = "address", label = "OSC address", kind = "text", default = "/address" },
+  { name = "target", label = "Target parameter or preset", kind = "text" },
+  { name = "argument", label = "Argument", kind = "int", min = 0, max = 15 },
+  { name = "instance", label = "Preset on node", kind = "text" },
+  { name = "morph", label = "Preset morph (s)", kind = "float", min = 0, max = 600 },
+]
