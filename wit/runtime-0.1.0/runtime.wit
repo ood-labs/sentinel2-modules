@@ -1,0 +1,57 @@
+package sentinel:runtime@0.1.0;
+
+interface types {
+    use sentinel:graphics/types@0.2.0.{extent3d, texture-format, candidate-id, source-map};
+    record device-profile {
+        guest-extent-limit: extent3d,
+        max-buffer-size: u64,
+        max-uniform-buffer-binding-size: u32,
+        max-compute-workgroups-per-dimension: u32,
+        texture-formats: list<texture-format>,
+    }
+    record parameter-layout {
+        name: string,
+        value-type: string,
+        offset: u32,
+        size: u32,
+        alignment: u32,
+        default-json: string,
+    }
+    enum port-direction { input, output }
+    record port-decl {
+        name: string,
+        direction: port-direction,
+        value-type: string,
+        required: bool,
+        extent: option<extent3d>,
+        format: option<texture-format>,
+    }
+    record node-target {
+        node-id: string,
+        parameters: list<parameter-layout>,
+        ports: list<port-decl>,
+        connected-ports: list<string>,
+    }
+    record prepare-context {
+        revision: string,
+        target: option<node-target>,
+        device-profile: device-profile,
+    }
+    record texture-plan { name: string, size: extent3d, format: texture-format, usage: u32 }
+    record buffer-plan { name: string, size: u64, usage: u32 }
+    variant resource-plan { texture(texture-plan), buffer(buffer-plan) }
+    record execution-plan {
+        parameters: list<parameter-layout>,
+        ports: list<port-decl>,
+        shaders: list<candidate-id>,
+        resources: list<resource-plan>,
+        source-map: source-map,
+    }
+}
+
+interface prepare {
+    use types.{prepare-context, execution-plan};
+    use sentinel:graphics/types@0.2.0.{diagnostic};
+    // No tick, output publication or external effects; bounded preparation.
+    prepare: func(ctx: prepare-context) -> result<execution-plan, list<diagnostic>>;
+}

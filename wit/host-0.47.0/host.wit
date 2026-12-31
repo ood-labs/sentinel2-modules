@@ -1,0 +1,26 @@
+package sentinel:host@0.47.0;
+
+interface audio-input {
+    use sentinel:graphics/types@0.2.0.{diagnostic};
+
+    // What one read answers, 0.32.0's window with `captured-ns`.
+    record audio-window {
+        // The first frame's place on the source's clock: the frames its source wrote before it.
+        start-frame: u64,
+        // The frame on the same clock its stream has handed to the device; none for a capture.
+        played-frame: option<u64>,
+        // When the window's last frame was captured, on the clock `control-ports`' `clock` reads as `monotonic-ns`: the
+        // moment its device handed the block over. A frame `n` before the last was captured `n / sample-rate` seconds
+        // earlier. None for a sound output, which nobody captured, and for a window without a frame.
+        captured-ns: option<u64>,
+        sample-rate: u32,
+        channels: u16,
+        // Interleaved, every frame since the last read, at most `max-frames`.
+        samples: list<f32>,
+        // Frames that arrived and were written over, or fell past `max-frames`, before this read.
+        skipped: u64,
+    }
+
+    // 0.32.0's `read`. A node reads its input through one of the versions: each read takes the frames since the last.
+    read: func(port: string, max-frames: u32) -> result<option<audio-window>, diagnostic>;
+}

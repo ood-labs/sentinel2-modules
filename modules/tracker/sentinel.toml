@@ -1,0 +1,104 @@
+# Tracker: one performer of a `trackers` buffer as
+# values any parameter follows. The buffer is 256 rows of `TrackerRecord`,
+# as PSN In gives them out; any node that fills the same record serves.
+#
+# It reads the buffer back from the GPU, so a value is one or two
+# evaluations late (`status/late` says how many). A performer that is lost
+# keeps the last position with `heard` off. Before a performer is first
+# heard the position outputs carry nothing, so what follows them stays where
+# a person set it.
+#
+# Units and axes are PosiStageNet's: metres with x to the right, y up and z
+# in depth, metres a second, and an axis whose length is the turn in radians.
+#
+# Status leaves: `status/message` (what its card says), `status/late` and
+# `status/error`.
+
+[module]
+name = "tracker"
+display_name = "Tracker"
+version = "1.0.0"
+category = "control/tracking"
+search = ["performer", "position", "follow", "posistagenet", "psn"]
+core_api_version = 1
+schema_version = 2
+author = "Sentinel Team"
+license = "MIT"
+description = "Follows one performer of a tracking system: cable PSN In here, choose who, and cable a position to any parameter."
+tags = ["show/tracking", "control/value"]
+rate_hz = 120.0
+
+# A demand root: its card says where they are and its list names who is heard
+# while no cable leaves it yet.
+[execution]
+demand_root = true
+
+[[inputs]]
+name = "trackers"
+type = "buffer"
+element = "TrackerRecord"
+required = false
+
+[[outputs]]
+name = "position"
+type = "signal"
+required = false
+value_type = "vec3"
+
+[[outputs]]
+name = "x"
+type = "signal"
+required = false
+value_type = "float"
+
+[[outputs]]
+name = "y"
+type = "signal"
+required = false
+value_type = "float"
+
+[[outputs]]
+name = "z"
+type = "signal"
+required = false
+value_type = "float"
+
+[[outputs]]
+name = "speed"
+type = "signal"
+required = false
+value_type = "vec3"
+
+[[outputs]]
+name = "orientation"
+type = "signal"
+required = false
+value_type = "vec3"
+
+[[outputs]]
+name = "validity"
+type = "signal"
+required = false
+value_type = "float"
+
+[[outputs]]
+name = "heard"
+type = "signal"
+required = false
+value_type = "bool"
+
+[[parameters]]
+name = "tracker_id"
+type = "enum"
+label = "Tracker"
+description = "The performer it follows, by the id the tracking system gives. The list names everyone heard now."
+dynamic_options = true
+default = "1"
+order = 1
+ui = { control = "dropdown" }
+
+# Its card says whom it follows and where they are, or that they are lost.
+[[ui.views]]
+name = "body"
+record = "views/body.json"
+size = [220, 52]

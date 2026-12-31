@@ -37,6 +37,7 @@ each as RGB8 or JPEG, and what is on air, four times a second. It offers no live
 
 - With a stand-in desk: a program written from CITP's text by someone who didn't write this module. It listed the looks, got
   the right picture for each and followed what was on air, in all three versions, on macOS and Windows.
+  You can run that program yourself: [tools/citp-desk](../../tools/citp-desk).
 - A desk finding the server by itself was seen on Linux only.
 - **No real desk has tried it yet.** If you have one, that is the most useful thing you can do here. Tell us the desk, its
   software version and what it showed.

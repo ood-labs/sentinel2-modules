@@ -1,0 +1,35 @@
+package sentinel:host@0.46.0;
+
+interface timecode {
+    use sentinel:graphics/types@0.2.0.{diagnostic};
+
+    // What a node receives its timecode as. A project whose transport follows it is saved with this word; the format has
+    // none for `other`.
+    enum signal { ltc, mtc, other }
+
+    // How many frames a second the labels count. `fps2997-drop` leaves out two frame numbers a minute but in each tenth.
+    enum rate { fps24, fps25, fps2997-drop, fps2997, fps30 }
+
+    // The name of a frame, from 0:0:0:0 to the last of 24 hours.
+    record label { hours: u8, minutes: u8, seconds: u8, frames: u8 }
+
+    record arrival {
+        label: label,
+        rate: rate,
+        // How far into that frame its source stood as this arrived, from 0 up to 1: 0 at the frame's start.
+        subframe: f64,
+        // When it arrived, in nanoseconds of the host's monotonic clock, which a MIDI message, a datagram and a serial
+        // port's bytes are stamped with. Never later than now, nor earlier than the last one published.
+        received-ns: u64,
+        // Its source names a place without running from it: a console that was moved while it stands. The transport
+        // goes there at once, and stands until labels run again.
+        locate: bool,
+    }
+
+    // Says what this node receives, so that it is listed and can be picked before its first timecode. Said again it changes
+    // nothing: a node that says it in every evaluation is listed again at once after it was renamed.
+    declare: func(signal: signal) -> result<_, diagnostic>;
+
+    // Hands over one timecode as it was received, in the order they came. A refusal says why; the ones before stand.
+    publish: func(arrival: arrival) -> result<_, diagnostic>;
+}

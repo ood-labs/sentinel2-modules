@@ -1,0 +1,17 @@
+// OSC Out: its parameters, an input for each message of its list
+// declared through the public prepare export, the values and events that
+// reach them, a UDP socket with the host's timed sender (`net.udp`) and its
+// status leaves.
+
+package sentinel:osc-out@1.0.0;
+
+world module {
+    import sentinel:state/types@0.1.0;
+    import sentinel:state/params@0.1.0;
+    import sentinel:host/control-ports@0.4.0;
+    import sentinel:host/control-values@0.9.0;
+    import sentinel:host/udp@0.4.0;
+    import sentinel:host/state-access@0.5.0;
+    export sentinel:lifecycle/lifecycle@0.1.0;
+    export sentinel:runtime/prepare@0.1.0;
+}

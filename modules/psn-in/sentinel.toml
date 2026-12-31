@@ -1,0 +1,125 @@
+# PSN In: a module on the host's public
+# surface alone. It listens for PosiStageNet 2 on a UDP port, joins the
+# group a person names, and gives every tracker of one system out as a row of
+# `trackers`: 256 rows of `TrackerRecord`, 128 bytes each, which
+# `shared/sentinel-psn/src/record.rs` writes down. Any node that fills the same record is read as this one is.
+#
+# A row stays one tracker's while it lives. A tracker silent for Timeout
+# frees its row and no other moves. A frame sent in several packets is shown
+# once whole, or as it stands when the next begins. A field that isn't a
+# finite number, or a place more than 100 km out, is left out of its row.
+#
+# Status leaves: `status/message`, `status/card`, `status/state`,
+# `status/state_detail`, `status/listening`, `status/system`,
+# `status/trackers` (JSON: row, id and the whole name), `status/heard`,
+# `status/left_out` (trackers past the 256th), `status/received`
+# (datagrams), `status/dropped` (datagrams the receive ring dropped),
+# `status/malformed`, `status/other_version`, `status/incomplete` (frames)
+# and `status/own`.
+
+[module]
+name = "psn-in"
+display_name = "PSN In"
+version = "1.0.0"
+category = "source/tracking"
+search = ["posistagenet", "tracking", "performer", "position", "blacktrax", "zactrack"]
+core_api_version = 1
+schema_version = 2
+author = "Sentinel Team"
+license = "MIT"
+description = "Receives performers' positions from a tracking system by PosiStageNet. Cable it into a Tracker for each performer. As soon as you place it, it joins PosiStageNet's group on your network and listens; it sends nothing, and it leaves out what this app's own PSN Out sends unless Hear This App is on."
+tags = ["show/input", "show/tracking", "control/input", "input/network"]
+rate_hz = 120.0
+
+# It reads the network, so in deterministic mode its readings come from the
+# input log.
+[evaluation]
+live_input = true
+
+# A demand root: it listens while nothing shows it and no cable leaves it.
+[execution]
+demand_root = true
+
+[[outputs]]
+name = "trackers"
+type = "buffer"
+element = "TrackerRecord"
+count = 256
+buffer = "trackers"
+mirror = true
+required = false
+
+[[parameters]]
+name = "interface_address"
+type = "enum"
+label = "Listen On"
+description = "The network interface it listens on. Any hears every interface, and the system chooses the one its group is joined on. On this computer's own address, 127.0.0.1, it hears programs on this computer alone and joins no group."
+dynamic_options = true
+default = "any"
+order = 1
+ui = { control = "dropdown" }
+
+[[parameters]]
+name = "port"
+type = "int"
+label = "Port"
+description = "The UDP port it listens on. PosiStageNet's own is 56565."
+min = 1.0
+max = 65535.0
+step = 1.0
+default = 56565
+order = 2
+randomize = false
+
+[[parameters]]
+name = "group"
+type = "text"
+label = "Group"
+description = "The multicast group it joins. PosiStageNet's own is 236.10.10.10. Empty, it hears only what is sent to this computer's address."
+default = "236.10.10.10"
+order = 3
+
+[[parameters]]
+name = "source"
+type = "enum"
+label = "Source"
+description = "The tracking system it takes, by name or address. First heard takes whichever sends first, and another once that one falls silent."
+dynamic_options = true
+default = "first"
+order = 4
+ui = { control = "dropdown" }
+
+[[parameters]]
+name = "timeout"
+type = "float"
+label = "Timeout"
+description = "How many seconds a tracker may be silent before it is lost."
+min = 0.05
+max = 60.0
+step = 0.1
+precision = 2
+default = 0.5
+order = 5
+randomize = false
+
+[[parameters]]
+name = "hear_this_app"
+type = "bool"
+label = "Hear This App"
+description = "Also take what this app's own PSN Out sends. Leave it off where this node feeds that PSN Out, or a tracker that left never goes."
+default = false
+order = 6
+
+# Its card says in words whom it hears (`status/card`: `status/message` while it listens, else empty, since the host
+# draws a refusal and its cause on the card itself).
+[[ui.views]]
+name = "body"
+record = "views/body.json"
+size = [250, 68]
+
+# It listens on the port and joins the group a person sets. It sends nothing.
+[permissions."net.udp"]
+reasoning = "Receive PosiStageNet on the UDP port a person sets, from the multicast group a person sets"
+optional = true
+bind_any = true
+multicast_any = true

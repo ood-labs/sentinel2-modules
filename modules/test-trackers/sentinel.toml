@@ -1,0 +1,119 @@
+# Test Trackers: performers who walk, for rehearsing
+# with no tracking system. An ordinary shader module: it fills the 256 rows
+# of `TrackerRecord` that PSN In fills, so Tracker, PSN Out and every shader
+# that reads the rows take it as they take PSN In. Copy it to make trackers
+# of your own.
+
+[module]
+name = "test-trackers"
+display_name = "Test Trackers"
+version = "1.0.0"
+category = "source/tracking"
+search = ["simulator", "performer", "rehearsal", "walk", "posistagenet", "psn"]
+core_api_version = 1
+schema_version = 2
+author = "Sentinel Team"
+license = "MIT"
+description = "Makes up to eight performers who walk about, to rehearse with no tracking system. Cable it where PSN In goes."
+tags = ["show/tracking", "show/input"]
+
+[implementation]
+kind = "runtime"
+runtime = "sentinel/shader@1"
+
+[permissions]
+"fs.read_module" = "Read the declared shader pass sources and includes"
+
+[[outputs]]
+name = "trackers"
+type = "buffer"
+buffer = "trackers"
+mirror = true
+
+[[parameters]]
+name = "count"
+type = "int"
+label = "Performers"
+description = "How many walk. Their ids are 1 and up."
+min = 0
+max = 8
+default = 3
+order = 1
+
+[[parameters]]
+name = "speed"
+type = "float"
+label = "Speed"
+description = "How fast they walk. 0 stands still."
+min = 0.0
+max = 4.0
+default = 1.0
+order = 2
+
+[[parameters]]
+name = "width"
+type = "float"
+label = "Width"
+description = "How wide the stage they cross is."
+unit = "m"
+min = 0.0
+max = 100.0
+default = 8.0
+order = 3
+
+[[parameters]]
+name = "depth"
+type = "float"
+label = "Depth"
+description = "How deep the stage they cross is."
+unit = "m"
+min = 0.0
+max = 100.0
+default = 3.0
+order = 4
+
+[[parameters]]
+name = "height"
+type = "float"
+label = "Height"
+description = "How high above the floor their trackers are worn."
+unit = "m"
+min = -100.0
+max = 100.0
+default = 1.7
+order = 5
+
+[runtime.shader]
+resolution = "16x16"
+
+[[runtime.shader.buffers]]
+name = "trackers"
+element = "TrackerRecord"
+count = 256
+persistent = true
+
+# How far round everyone is, so a change of Speed moves nobody at once.
+[[runtime.shader.buffers]]
+name = "walk"
+element = "Walk"
+count = 1
+persistent = true
+
+[[runtime.shader.passes]]
+name = "step"
+source = "step.wgsl"
+stage = "compute"
+workgroup = [1, 1]
+writes = ["walk"]
+texture = false
+dispatch = [1, 1, 1]
+
+[[runtime.shader.passes]]
+name = "trackers_pass"
+source = "trackers.wgsl"
+stage = "compute"
+workgroup = [64, 1]
+reads = ["walk"]
+writes = ["trackers"]
+texture = false
+dispatch = "count:trackers"

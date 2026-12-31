@@ -37,7 +37,8 @@ folder. To use one:
 
 1. Copy its interface into `wit/<package>-<version>/`, keeping its `package` line.
 2. Name it in the module's `wit/world.wit`.
-3. Add its folder to `[package.metadata.component.target.dependencies]` in the module's `Cargo.toml`.
+3. Add its folder to `[package.metadata.component.target.dependencies]` in the module's `Cargo.toml`. Where its
+   file uses another package, copy that one and add it too. Otherwise the build says `package ... not found`, with its name.
 
 With a second version of a package, the generated code puts the version into the name: `sentinel::graphics` becomes
 `sentinel::graphics0_2_0`. The compiler points at each place.

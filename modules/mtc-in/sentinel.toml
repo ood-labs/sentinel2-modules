@@ -1,0 +1,48 @@
+# MTC In: a module on the host's MIDI input
+# and its timecode interface, in the control rate domain. It hears MIDI Time
+# Code on the device a person picks and hands each frame to the host with the
+# moment it arrived; the project's transport follows it once a person picks it
+# as Root's Clock. Status leaves: `status/timecode`, the label last heard;
+# `status/rate`; `status/state`, `status/state_detail` and
+# `status/state_cause`, whether its device serves.
+
+[module]
+name = "mtc-in"
+display_name = "MTC In"
+version = "1.0.1"
+category = "source/midi"
+search = ["timecode", "smpte", "console", "sync", "clock"]
+core_api_version = 1
+rate_domain = "control"
+author = "Sentinel Team"
+license = "MIT"
+description = "Receives MIDI Time Code from a console or another program. Pick it as Root's Clock and the project's transport runs with it."
+tags = ["starter/input", "signal/midi", "control/input"]
+
+# It reads a MIDI device, so its messages keep their arrival order and in
+# deterministic mode its readings come from the input log.
+[evaluation]
+live_input = true
+
+# A demand root: the transport follows it while nothing shows the node and no
+# cable leaves it.
+[execution]
+demand_root = true
+
+[permissions."device.io:midi"]
+reasoning = "Receive MIDI Time Code from the device a person picks"
+optional = true
+input_devices_from_grant = true
+
+[[parameters]]
+name = "device_id"
+type = "text"
+machine = "midi_in"
+default = ""
+label = "Device"
+order = 1
+
+[[ui.views]]
+name = "body"
+record = "views/body.json"
+size = [160, 40]

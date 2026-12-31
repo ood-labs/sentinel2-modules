@@ -1,0 +1,146 @@
+# OSC Out: a module on the host's
+# `net.udp` capability, in the control rate domain. Each message of its list
+# has an OSC address, a type and a value: the cable into the message's own
+# input, `message_<id>`, else the Value typed beside it. The messages whose
+# value changed leave together in one bundle, `rate` times a second at most;
+# with Send on Always every value leaves at that rate, on the host's timed
+# sender, so the rate holds while the editor is busy. A trigger leaves at once
+# as the value of its cable rises past 0.5, and so does each event reaching `events`, at
+# `events_address` with its values as arguments. A datagram holds at most
+# 1,472 bytes, so no router has to cut it.
+#
+# It sends to 127.0.0.1 until a person names another address, and to the
+# address a project was saved with, as DMX Out does. Held, bypassed or
+# switched off it sends nothing. Host names, OSC over TCP and broadcast are
+# not on the host's surface, so it has none of them.
+
+[module]
+name = "osc-out"
+display_name = "OSC Out"
+version = "1.0.0"
+category = "output/osc"
+search = ["phone", "tablet", "remote", "network"]
+core_api_version = 1
+rate_domain = "control"
+author = "Sentinel Team"
+license = "MIT"
+description = "Sends values, triggers and events as OSC messages to an IP address and UDP port. After you change its list, it sends every value once more, triggers aside."
+tags = ["starter/output", "control/osc", "control/output", "output/network"]
+
+# It sends to the network, so it runs whenever it is due.
+[evaluation]
+effect = true
+
+[execution]
+demand_root = true
+
+[preparation]
+structural_parameters = ["messages"]
+max_dynamic_ports = 64
+
+[permissions."net.udp"]
+reasoning = "Send OSC to the address and port a person sets"
+optional = true
+bind_any = true
+destinations_any = true
+
+[[inputs]]
+name = "events"
+type = "event"
+required = false
+
+[[parameters]]
+name = "address"
+type = "text"
+label = "Send To"
+description = "The IP address it sends to, such as 10.0.0.20: 127.0.0.1 is this computer. Names aren't looked up."
+default = "127.0.0.1"
+order = 1
+randomize = false
+
+[[parameters]]
+name = "port"
+type = "int"
+label = "Port"
+description = "The UDP port the other side listens on."
+min = 1.0
+max = 65535.0
+step = 1.0
+default = 9010
+order = 2
+randomize = false
+
+[[parameters]]
+name = "enabled"
+type = "bool"
+label = "Sending"
+description = "Off, it sends nothing. On again, it sends every value once."
+default = true
+order = 3
+randomize = false
+
+[[parameters]]
+name = "send"
+type = "enum"
+label = "Send"
+description = "On Change sends a value when it changes. Always sends every value again at the rate, for a receiver that may have missed one."
+options = ["on_change", "always"]
+default = "on_change"
+order = 4
+randomize = false
+ui = { control = "dropdown", option_labels = { on_change = "On Change", always = "Always" } }
+
+[[parameters]]
+name = "rate"
+type = "float"
+label = "Rate"
+description = "How often it sends values: at most this often on On Change, this often on Always. Triggers and events don't wait for it."
+min = 1.0
+max = 200.0
+default = 30.0
+order = 5
+unit = "/s"
+randomize = false
+
+[[parameters]]
+name = "bundle"
+type = "bool"
+label = "Bundle"
+description = "Values that leave together travel as one OSC bundle. Off, each is a packet of its own, for a receiver that reads no bundles."
+default = true
+order = 6
+randomize = false
+
+[[parameters]]
+name = "messages"
+type = "text"
+label = "Messages"
+description = "Each message sends one value to an OSC address: what is cabled into its input on this node, else its Value. A trigger needs a cable, and leaves as its value rises. A list's Value is its numbers with spaces between."
+default = "[]"
+order = 7
+ui.control = "records"
+ui.records.id_field = "id"
+ui.records.label_field = "address"
+ui.records.max_records = 256
+ui.records.add = "Add Message"
+ui.records.fields = [
+  { name = "address", label = "OSC address", kind = "text", default = "/sentinel/value" },
+  { name = "type", label = "Sends", kind = "enum", options = ["Float", "Int", "On/Off", "Trigger", "Text", "List"] },
+  { name = "value", label = "Value", kind = "text", default = "0" },
+  { name = "on", label = "On", kind = "bool", default = true },
+]
+
+[[parameters]]
+name = "events_address"
+type = "text"
+label = "Events Address"
+description = "Each event reaching Events leaves at this OSC address with its values as arguments. Empty, events aren't sent."
+default = ""
+order = 8
+group = "Events"
+randomize = false
+
+[[actions]]
+name = "send_all"
+label = "Send All Now"
+description = "Sends every message's value once more, triggers aside."

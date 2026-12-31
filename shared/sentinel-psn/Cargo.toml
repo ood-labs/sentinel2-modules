@@ -1,0 +1,11 @@
+[package]
+name = "sentinel-psn"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT"
+description = "PosiStageNet 2 for Sentinel 2 modules: its packets, what a listener holds of each system, and the TrackerRecord buffer"
+
+[workspace]
+
+[dependencies]

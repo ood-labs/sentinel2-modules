@@ -1,0 +1,9 @@
+package sentinel:midi-out@0.1.0;
+world module {
+    import sentinel:host/midi@0.4.0;
+    import sentinel:host/control-ports@0.4.0;
+    import sentinel:host/state-access@0.5.0;
+    import sentinel:state/params@0.1.0;
+    export sentinel:lifecycle/lifecycle@0.1.0;
+    export sentinel:runtime/prepare@0.1.0;
+}

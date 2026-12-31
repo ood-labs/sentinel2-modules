@@ -67,9 +67,17 @@ fn component_is_there() -> bool {
     Command::new("cargo").args(["component", "--version"]).output().is_ok_and(|output| output.status.success())
 }
 
-/// Builds the module and answers the file it made.
-fn build(name: &str) -> Outcome<PathBuf> {
+/// Whether the module is shaders and a manifest alone, which Sentinel 2 reads as they are.
+fn has_no_code(folder: &Path) -> bool {
+    !folder.join("Cargo.toml").is_file()
+}
+
+/// Builds the module and answers the file it made, none for one with no code.
+fn build(name: &str) -> Outcome<Option<PathBuf>> {
     let folder = folder_of(name)?;
+    if has_no_code(&folder) {
+        return Ok(None);
+    }
     if !component_is_there() {
         return Err("cargo-component is missing. Install it once, which takes a few minutes:\n  \
                     cargo install cargo-component --version 0.21.1 --locked"
@@ -79,7 +87,7 @@ fn build(name: &str) -> Outcome<PathBuf> {
     let target = env::var_os("CARGO_TARGET_DIR").map_or_else(|| folder.join("target"), |set| root().join(set));
     let built = target.join("wasm32-wasip1").join("release").join(format!("{}.wasm", name.replace('-', "_")));
     if built.is_file() {
-        Ok(built)
+        Ok(Some(built))
     } else {
         Err(format!("the build made no {}", built.display()))
     }
@@ -87,6 +95,9 @@ fn build(name: &str) -> Outcome<PathBuf> {
 
 fn test(name: &str) -> Outcome<()> {
     let folder = folder_of(name)?;
+    if has_no_code(&folder) {
+        return Err(format!("{name} is shaders and settings alone, so it has no tests. Install it and look."));
+    }
     if !folder.join("src/bindings.rs").is_file() {
         build(name)?; // it writes src/bindings.rs, which the tests need too
     }
@@ -153,8 +164,10 @@ fn install(name: &str) -> Outcome<()> {
             fs::copy(entry.path(), store.join(&file)).map_err(|error| said(&entry.path(), error))?;
         }
     }
-    let code = store.join("module.wasm");
-    fs::copy(&built, &code).map_err(|error| said(&code, error))?;
+    if let Some(built) = built {
+        let code = store.join("module.wasm");
+        fs::copy(&built, &code).map_err(|error| said(&code, error))?;
+    }
     // Last: Sentinel lists the folder once its manifest is there.
     let manifest = store.join("sentinel.toml");
     fs::copy(folder.join("sentinel.toml"), &manifest).map_err(|error| said(&manifest, error))?;
@@ -171,7 +184,10 @@ fn run() -> Outcome<()> {
             }
             Ok(())
         }
-        ["build", name] => build(name).map(|built| println!("{}", built.display())),
+        ["build", name] => build(name).map(|built| match built {
+            Some(built) => println!("{}", built.display()),
+            None => println!("{name} is shaders and settings alone: there is nothing to build."),
+        }),
         ["test", name] => test(name),
         ["install", name] => install(name),
         ["remove", name] => {

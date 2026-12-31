@@ -1,0 +1,174 @@
+[module]
+name = "midi-in"
+version = "0.3.6"
+category = "source/midi"
+search = ["controller", "knobs", "keyboard"]
+core_api_version = 1
+rate_domain = "control"
+license = "MIT"
+description = "Brings in a MIDI device: its notes, and each knob or fader you teach it as an output of its own."
+tags = ["starter/input", "signal/midi", "control/input"]
+
+# It reads MIDI devices, so its events keep their arrival order and in
+# deterministic mode its readings come from the input log.
+[evaluation]
+live_input = true
+
+# A demand root, as External In: a learned control goes on writing its target
+# while nothing shows the node and no cable leaves it.
+[execution]
+demand_root = true
+
+[preparation]
+structural_parameters = ["controls_json"]
+max_dynamic_ports = 64
+
+[permissions."device.io:midi"]
+reasoning = "Receive MIDI and commit explicitly granted control parameters"
+optional = true
+control_sources = ["midi"]
+input_devices_from_grant = true
+parameter_paths_from_grant = true
+
+[[outputs]]
+name = "events"
+type = "event"
+required = false
+
+[[parameters]]
+name = "device_id"
+type = "text"
+machine = "midi_in"
+default = ""
+label = "Device"
+order = 1
+
+[[parameters]]
+name = "refresh_generation"
+type = "int"
+default = 0
+ui = { control = "hidden" }
+
+[[parameters]]
+name = "controls_json"
+type = "text"
+default = "[]"
+label = "Learned Controls"
+order = 3
+ui.control = "records"
+ui.records.id_field = "id"
+ui.records.label_field = "name"
+ui.records.max_records = 64
+ui.records.values_parameter = "values_json"
+ui.records.value = { min = 0.0, max = 1.0, range_field = "kind", ranges = { pitch_bend = { min = -1.0, max = 1.0 } } }
+ui.records.fields = [
+  { name = "name", label = "Name", kind = "text" },
+  { name = "kind", label = "Kind", kind = "enum", options = ["cc", "note", "pitch_bend", "aftertouch"] },
+  { name = "mode", label = "Mode", kind = "enum", options = ["absolute", "pickup", "relative"] },
+  { name = "channel", label = "Channel", kind = "int", min = 1, max = 16 },
+  { name = "number", label = "Number", kind = "int", min = 0, max = 127 },
+  { name = "target", label = "Target parameter", kind = "text" },
+]
+
+[[parameters]]
+name = "values_json"
+type = "text"
+default = "{}"
+ui = { control = "hidden" }
+
+[[parameters]]
+name = "next_control_id"
+type = "int"
+default = 1
+ui = { control = "hidden" }
+
+[[parameters]]
+name = "learn"
+type = "bool"
+default = false
+label = "Learn Next Control"
+order = 2
+
+[[parameters]]
+name = "pickup"
+type = "bool"
+default = true
+label = "Pickup"
+group = "Input"
+order = 11
+
+[[parameters]]
+name = "channel"
+type = "int"
+default = 0
+min = 0
+max = 16
+label = "Channel (0 = All)"
+group = "Input"
+order = 10
+
+[[parameters]]
+name = "relative_encoding"
+type = "text"
+default = "twos_complement"
+options = ["twos_complement", "binary_offset", "signed_bit"]
+ui = { control = "dropdown", option_labels = { twos_complement = "Two's Complement" } }
+label = "Endless Knob Type"
+group = "Input"
+order = 12
+
+[[parameters]]
+name = "relative_sensitivity"
+type = "float"
+default = 1.0
+min = 0.1
+max = 10.0
+label = "Endless Knob Speed"
+group = "Input"
+order = 13
+
+[[parameters]]
+name = "notes"
+type = "bool"
+default = true
+label = "Notes"
+group = "Messages"
+order = 20
+
+[[parameters]]
+name = "cc"
+type = "bool"
+default = true
+label = "Control Changes"
+group = "Messages"
+order = 21
+
+[[parameters]]
+name = "pitch_bend"
+type = "bool"
+default = true
+label = "Pitch Bend"
+group = "Messages"
+order = 22
+
+[[parameters]]
+name = "aftertouch"
+type = "bool"
+default = true
+label = "Aftertouch"
+group = "Messages"
+order = 23
+
+[[parameters]]
+name = "sysex"
+type = "bool"
+default = false
+label = "SysEx"
+group = "Messages"
+order = 24
+
+# How the node looks: a Learn toggle in the header and the latest events in
+# the body.
+[ui.node]
+header_toggles = [{ param = "learn", letter = "L", tooltip = "Learn the next control" }]
+body = { kind = "event_activity", port = "events", rows = 4 }

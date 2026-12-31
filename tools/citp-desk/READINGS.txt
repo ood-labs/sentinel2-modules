@@ -1,0 +1,46 @@
+Where the CITP text (Specification.md, commit c1d666d5) can be read two ways. "Taken" is what desk.py does; "also" is the
+other reading, and whether the desk accepts it or an option sends it.
+
+ 1. SupportedMSEXVersions, "each 2 byte value is MSB = major, LSB = minor", in a little endian protocol.
+    Taken: a uint16 0x0102 for 1.2, so the bytes 02 01. Also: the major byte first, 01 02 (--version-bytes major-first sends
+    it). Both are written down for every version read; the desk takes whichever names a version it speaks.
+ 2. The desk of a 1.0 or 1.1 session and CInf. "Lighting console behaviour" sends CInf after every connect; the CInf section
+    has it from 1.2 on, with a 1.2 header, and says the common version is then at least 1.2.
+    Taken: a desk of 1.0 or 1.1 sends none (--client-info never), a desk of 1.2 does. Also: it sends one that lists its old
+    version (--client-info always). What a server answers to that is not in the text.
+ 3. SInf without CInf. "A media server that supports 1.0 or 1.1 should send the 1.0 SInf immediately"; one with 1.2 answers
+    CInf. A server of all three then sends two. Taken: both are allowed; the last one before the first request counts.
+ 4. Which version a 1.1 session has when SInf says 1.0. "The version returned by SInf must be used by both sides", and SInf
+    exists as 1.0 and 1.2 only. Taken: --msex 1.1 asks in 1.1 after a 1.0 SInf. Also: such a session is 1.0 (--msex 1.0).
+ 5. SInf and LSta in 1.1: no 1.1 layout is given. Taken: the 1.0 layout with either version in the header.
+ 6. ELTh and EThn in 1.2: no 1.2 layout is given, the 1.1 comments name 1.2. Taken: the 1.1 layout.
+ 7. A 1.0 GLEI: none is given. Taken: undecoded, its bytes kept. Element type 9 (3D meshes) is in the list of types, but GLEI
+    is said to be for 3 through 8. Taken: GLEI for 9 too.
+ 8. MessageSize of a fragment: "the entire message, including this header". Taken: the size of the part that carries it,
+    since on TCP nothing else says where the part ends. Also: the size of all parts together; a datagram whose MessageSize
+    exceeds it and which is a part is written down as that. Whether a later part repeats the second layer's header is not
+    said: parts are kept as they came and not joined.
+ 9. An MSEX message with an unknown cookie: "must silently discard" (the header section), or a Nack "in response to any
+    unsupported or unrecognised message received by the Media Server" (the Nack section, 1.2). Taken: both are allowed; the
+    report says which one the server did.
+10. A Nack's own version is "1.2", though the session may be newer or older. Taken: any.
+11. An element's place. The example tree gives elements ids of their own ({2,0,1,0}); every message names an element by its
+    library's id and a number. Taken: the messages. The example's elements would look like libraries of level 2.
+12. RGB8, "a raw array of 8-byte RGB triples". Taken: three bytes a pixel, top row first, no padding between rows. Also: rows
+    padded or bottom up, which the text never says. A buffer that is not width x height x 3 is noted.
+13. BGR in "MSEX 1.0". Taken: by the message's own MSEX version, for thumbnails and for frames.
+14. StFr's FrameWidth and FrameHeight, "Preferred minimum frame width". Taken: the frame's own size.
+15. Where 1.0 frames go. "As of 1.1 ... multicast only", so in 1.0 they may come by TCP. Taken: heard on both; by TCP in 1.1
+    or later it is noted.
+16. Which group frames come on: "the same one used for the PINF transmission", which is two groups. Taken: both are heard.
+17. FrameBufferSize and ThumbnailBufferSize are uint16, and a datagram holds 65,507 bytes. An RGB8 picture above about 147 x
+    147 can't be told. The text gives no answer for a request that is larger. Taken: a smaller picture or a Nack are allowed.
+18. RqSt with Timeout 0 asks for one frame. Taken: exactly one is right; more are noted.
+19. Library numbers in 1.0 and 1.1 need not be contiguous; in 1.2 they must. Taken: noted in 1.2 only.
+20. PNam from the server: "immediately after connecting", from both sides. Taken: its absence is noted, nothing waits for it.
+21. SupportedLibraryTypes "1 for Media, 2 for Effects, 4 for Cues". Taken: bit n - 1 for library type n.
+22. DMXSource of a 1.2 SInf may carry "/PersonalityID/{...}". Taken: kept whole, as text.
+23. ucs1 above 127: the text says unicode, one byte. Taken: Latin-1, unicode's first 256.
+24. An ELIn or MEIn for a request that finds nothing. Taken: an answer with a count of 0, or a Nack in 1.2.
+25. GELT and GETh are answered with one message a picture (the layouts hold one). An answer for a picture that does not exist
+    is not described. Taken: silence or a Nack are allowed, and the count that came is written down.

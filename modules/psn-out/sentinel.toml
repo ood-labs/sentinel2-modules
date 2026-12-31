@@ -1,0 +1,114 @@
+# PSN Out: sends the trackers of a cabled buffer by
+# PosiStageNet 2: where they are at Rate, and what they are called once a
+# second. The buffer is 256 rows of `TrackerRecord`, from PSN In, from Test
+# Trackers or from any node that fills the same record.
+#
+# A frame longer than one packet of 1,500 bytes goes in several, as the
+# protocol splits it. A newly placed node sends to this computer alone;
+# reaching a stage takes the address of a receiver, or PosiStageNet's group.
+#
+# Status leaves: `status/message`, `status/card`, `status/state`,
+# `status/state_detail`, `status/sent` (packets), `status/failed` (packets
+# the system refused) and `status/trackers` (how many the last frame held).
+
+[module]
+name = "psn-out"
+display_name = "PSN Out"
+version = "1.0.0"
+category = "output/tracking"
+search = ["posistagenet", "tracking", "performer", "position"]
+core_api_version = 1
+schema_version = 2
+author = "Sentinel Team"
+license = "MIT"
+description = "Sends performers' positions to a desk or another program by PosiStageNet: those PSN In hears, or made-up ones for rehearsal."
+tags = ["show/output", "show/tracking", "output/network"]
+rate_hz = 120.0
+
+# It sends to the outside world, so it runs whenever it is due.
+[evaluation]
+effect = true
+
+[execution]
+demand_root = true
+
+[[inputs]]
+name = "trackers"
+type = "buffer"
+element = "TrackerRecord"
+required = false
+
+[[parameters]]
+name = "transmit"
+type = "bool"
+label = "Send"
+description = "Send the trackers."
+default = true
+order = 1
+
+[[parameters]]
+name = "address"
+type = "text"
+label = "Destination"
+description = "The IP address it sends to: a receiver's, or a multicast group's. PosiStageNet's own group is 236.10.10.10."
+default = "127.0.0.1"
+order = 2
+
+[[parameters]]
+name = "port"
+type = "int"
+label = "Port"
+description = "The UDP port it sends to. PosiStageNet's own is 56565."
+min = 1.0
+max = 65535.0
+step = 1.0
+default = 56565
+order = 3
+randomize = false
+
+[[parameters]]
+name = "interface_address"
+type = "enum"
+label = "Interface"
+description = "The network interface it sends from. Any lets the system choose. An interface that leaves the machine stops the node until it returns."
+dynamic_options = true
+default = "any"
+order = 4
+ui = { control = "dropdown" }
+
+[[parameters]]
+name = "system_name"
+type = "text"
+label = "System Name"
+description = "What receivers show it as."
+default = "Sentinel"
+order = 5
+
+[[parameters]]
+name = "rate_hz"
+type = "float"
+label = "Rate"
+description = "How many times a second it sends where everyone is."
+unit = "Hz"
+min = 1.0
+max = 120.0
+step = 1.0
+precision = 0
+default = 60.0
+order = 6
+randomize = false
+
+# Its card says where it sends, or why it doesn't.
+[[ui.views]]
+name = "body"
+record = "views/body.json"
+size = [250, 52]
+
+# It sends to the address
+# or the group a person sets, from a port the system gives. It hears nothing.
+[permissions."net.udp"]
+reasoning = "Send PosiStageNet to the address or multicast group a person sets"
+optional = true
+bind_any = true
+destinations_any = true
+multicast_any = true

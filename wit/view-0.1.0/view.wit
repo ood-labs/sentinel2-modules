@@ -1,0 +1,37 @@
+package sentinel:view@0.1.0;
+
+interface types {
+    // Why a record was refused, `code` one of:
+    // - `unknown-view`: the view is neither "panel" nor "body";
+    // - `declared`: the node's package or Script declares that view, which
+    //   is its author's code;
+    // - `too-large`: the record passes 64 KB;
+    // - `invalid-record`: the bytes are no UTF-8 JSON object, or the view
+    //   reader refuses the record (a bind outside the node, to a parameter
+    //   the node does not hold, or to one that arms, stops or names the
+    //   laser master), `message` naming why;
+    // - `capability-denied`: a background job, which sets no view;
+    // - `no-node`: a call from no node of a graph, which holds a view.
+    record view-error {
+        code: string,
+        message: string,
+    }
+}
+
+interface adapter {
+    use types.{view-error};
+
+    // Replaces the node's view `view` ("panel" or "body") with `face`, the
+    // view's JSON record as UTF-8 bytes, at most 64 KB. Answers the revision
+    // of the node's views after the write, which counts every view written
+    // in the app, so a later write answers a larger one; a record equal to
+    // the one held is kept as it is and answers its revision. Refused, the
+    // view held stays as it was. The record is saved with the project as an
+    // agent's is; setting it marks the project no more than the node's
+    // other writes do.
+    replace: func(view: string, face: list<u8>) -> result<u64, view-error>;
+
+    // Removes the record set for the node's view `view`; a view with no
+    // record, or a name other than "panel" or "body", is left as it is.
+    clear: func(view: string);
+}

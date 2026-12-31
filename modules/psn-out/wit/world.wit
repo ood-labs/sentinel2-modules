@@ -1,0 +1,22 @@
+// PSN Out: its parameters, the machine's network
+// interfaces as options, a cabled GPU buffer read on the CPU through the
+// host's buffer transfer, a UDP socket (`net.udp`), the host's monotonic
+// clock and its status leaves. It declares its input's layout through the
+// public runtime prepare export.
+
+package sentinel:psn-out@1.0.0;
+
+world module {
+    import sentinel:state/types@0.1.0;
+    import sentinel:state/params@0.1.0;
+    import sentinel:graphics/types@0.2.0;
+    import sentinel:buffers/buffers@0.1.0;
+    import sentinel:host/buffer-transfer@0.4.0;
+    import sentinel:host/control-ports@0.4.0;
+    import sentinel:host/udp@0.4.0;
+    import sentinel:host/state-access@0.5.0;
+    import sentinel:host/parameter-options@0.6.0;
+    import sentinel:host/network-interfaces@0.13.0;
+    export sentinel:lifecycle/lifecycle@0.1.0;
+    export sentinel:runtime/prepare@0.2.0;
+}

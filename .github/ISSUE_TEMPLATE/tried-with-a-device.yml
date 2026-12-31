@@ -1,0 +1,40 @@
+name: Tried with a real desk or device
+description: Tell us what a module did with real equipment, whether it worked or not.
+title: "Tried: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. "It worked" helps as much as "it didn't". Please leave out anything about a show or a person that shouldn't be public.
+  - type: input
+    id: module
+    attributes:
+      label: Module and its version
+      placeholder: citp-server 1.0.2
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Desk, device or program, and its software version
+    validations:
+      required: true
+  - type: input
+    id: sentinel
+    attributes:
+      label: Sentinel 2 version, and your system
+      placeholder: 0.1.59 on Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: saw
+    attributes:
+      label: What you did and what you saw
+      description: What did the desk or device show, and what did the node's Status say? A picture helps.
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Settings that mattered
+      description: For example the protocol version picked on the desk, or a setting it needed before it worked.

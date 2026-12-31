@@ -1,0 +1,38 @@
+package sentinel:buffers@0.1.0;
+
+interface types {
+    use sentinel:graphics/types@0.2.0.{buffer};
+    // Source is required for independent host reflection. Declared offsets
+    // never replace validation against the actual device and shader layout.
+    record field-layout {
+        name: string,
+        wgsl-type: string,
+        offset: u32,
+        size: u32,
+        alignment: u32,
+    }
+    record element-layout {
+        source: string,
+        element: string,
+        size: u32,
+        alignment: u32,
+        stride: u32,
+        fields: list<field-layout>,
+    }
+    record linked-buffer {
+        handle: buffer,
+        count: u64,
+        generation: u64,
+    }
+}
+
+interface buffers {
+    use sentinel:graphics/types@0.2.0.{buffer, diagnostic};
+    use types.{linked-buffer};
+    // Host-owned publication storage; never a write into a leased snapshot.
+    bind-output: func(port: string, buffer: buffer, generation: u64) -> result<_, diagnostic>;
+    // Read-only, node-scoped capability, valid only in the importing tick.
+    input: func(port: string) -> result<option<linked-buffer>, diagnostic>;
+    // Named activation allocation. Size must equal the approved plan size.
+    persistent: func(name: string, size: u64) -> result<buffer, diagnostic>;
+}

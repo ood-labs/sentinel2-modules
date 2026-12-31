@@ -1,0 +1,70 @@
+package sentinel:runtime@0.2.0;
+
+interface types {
+    use sentinel:graphics/types@0.2.0.{extent3d, texture-format, candidate-id, source-map};
+    use sentinel:runtime/types@0.1.0.{parameter-layout, port-direction, texture-plan};
+    use sentinel:buffers/types@0.1.0.{element-layout};
+    record device-profile {
+        guest-extent-limit: extent3d,
+        max-buffer-size: u64,
+        max-uniform-buffer-binding-size: u32,
+        max-storage-buffer-binding-size: u64,
+        min-storage-buffer-offset-alignment: u32,
+        max-compute-workgroups-per-dimension: u32,
+        texture-formats: list<texture-format>,
+    }
+    record buffer-port {
+        element-layout: element-layout,
+        count: option<u64>,
+        mirror: bool,
+        buffer: option<string>,
+    }
+    record port-decl {
+        name: string,
+        direction: port-direction,
+        value-type: string,
+        required: bool,
+        extent: option<extent3d>,
+        format: option<texture-format>,
+        buffer: option<buffer-port>,
+    }
+    record node-target {
+        node-id: string,
+        parameters: list<parameter-layout>,
+        ports: list<port-decl>,
+        connected-ports: list<string>,
+    }
+    record prepare-context {
+        revision: string,
+        target: option<node-target>,
+        device-profile: device-profile,
+        deadline-ms: u64,
+    }
+    record buffer-plan {
+        name: string,
+        size: u64,
+        usage: u32,
+        element-layout: option<element-layout>,
+        count: option<u64>,
+        persistent: bool,
+        port: option<string>,
+        mirror: bool,
+    }
+    variant resource-plan { texture(texture-plan), buffer(buffer-plan) }
+    record pass-timing { name: string, compile-ms: f64 }
+    record execution-plan {
+        parameters: list<parameter-layout>,
+        ports: list<port-decl>,
+        shaders: list<candidate-id>,
+        resources: list<resource-plan>,
+        source-map: source-map,
+        passes: list<pass-timing>,
+        prepare-ms: f64,
+    }
+}
+
+interface prepare {
+    use types.{prepare-context, execution-plan};
+    use sentinel:graphics/types@0.2.0.{diagnostic};
+    prepare: func(ctx: prepare-context) -> result<execution-plan, list<diagnostic>>;
+}

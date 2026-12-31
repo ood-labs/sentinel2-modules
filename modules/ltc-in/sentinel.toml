@@ -1,0 +1,50 @@
+# LTC In: a module on the host's audio input
+# and its timecode interface, in the control rate domain. It hears SMPTE linear
+# timecode in the sound at its input and hands each word to the host with the
+# moment it ended; the project's transport follows it once a person picks it as
+# Root's Clock. Status leaves: `status/timecode`, the label last heard;
+# `status/rate`; `status/state`, `status/state_detail` and
+# `status/state_cause`, whether timecode is heard.
+
+[module]
+name = "ltc-in"
+display_name = "LTC In"
+version = "1.0.0"
+category = "source/audio"
+search = ["timecode", "smpte", "linear", "console", "sync", "clock"]
+core_api_version = 1
+rate_domain = "control"
+author = "Sentinel Team"
+license = "MIT"
+description = "Reads SMPTE linear timecode from sound. Pick it as Root's Clock and the project's transport runs with it."
+tags = ["starter/input", "signal/audio", "control/input"]
+
+# Its decoder carries on from tick to tick, and what it hears is live.
+[evaluation]
+live_input = true
+stateful = true
+
+# A demand root: the transport follows it while nothing shows the node and no
+# cable leaves it.
+[execution]
+demand_root = true
+
+[[inputs]]
+name = "audio"
+type = "audio"
+required = false
+
+[[parameters]]
+name = "channel"
+type = "enum"
+options = ["Left", "Right", "Both"]
+default = "Left"
+ui = { control = "dropdown" }
+label = "Channel"
+description = "The side of the sound the timecode is on. Both reads the two together."
+order = 1
+
+[[ui.views]]
+name = "body"
+record = "views/body.json"
+size = [160, 40]

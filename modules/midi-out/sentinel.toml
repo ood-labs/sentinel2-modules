@@ -1,0 +1,122 @@
+[module]
+name = "midi-out"
+version = "0.2.4"
+category = "output/midi"
+core_api_version = 1
+rate_domain = "control"
+license = "MIT"
+description = "Sends notes and control changes to a MIDI device."
+tags = ["starter/output", "signal/midi", "control/output"]
+
+# It sends MIDI to devices, so it runs whenever it is due.
+[evaluation]
+effect = true
+
+[preparation]
+structural_parameters = ["ccs_json"]
+max_dynamic_ports = 64
+
+[permissions."device.io:midi"]
+reasoning = "Schedule MIDI through the host worker on independently approved outputs"
+optional = true
+output_devices_from_grant = true
+
+[[inputs]]
+name = "events"
+type = "event"
+required = false
+
+[[outputs]]
+name = "sent_per_second"
+type = "signal"
+required = false
+
+[[outputs]]
+name = "queue_depth"
+type = "signal"
+required = false
+
+[[outputs]]
+name = "late_ms"
+type = "signal"
+required = false
+
+[[outputs]]
+name = "dropped"
+type = "signal"
+required = false
+
+[[outputs]]
+name = "saturated"
+type = "signal"
+required = false
+
+[[parameters]]
+name = "device_id"
+type = "text"
+machine = "midi_out"
+default = ""
+label = "Device"
+order = 1
+
+[[parameters]]
+name = "refresh_generation"
+type = "int"
+default = 0
+ui = { control = "hidden" }
+
+[[parameters]]
+name = "ccs_json"
+type = "text"
+default = "[]"
+label = "Control Changes"
+group = "Advanced"
+order = 20
+
+[[parameters]]
+name = "channel"
+type = "int"
+default = 1
+min = 1
+max = 16
+label = "Channel"
+order = 3
+
+[[parameters]]
+name = "latency_ms"
+type = "float"
+default = 40.0
+min = 0.0
+max = 2000.0
+label = "Latency"
+group = "Timing"
+unit = "ms"
+order = 10
+
+[[parameters]]
+name = "hardware_late_ms"
+description = "A note or control change that would go out later than this is skipped. The end of a note is always sent."
+type = "float"
+default = 10.0
+min = 0.0
+max = 1000.0
+label = "Late Limit"
+group = "Timing"
+unit = "ms"
+order = 11
+
+[[parameters]]
+name = "enabled"
+type = "bool"
+default = true
+label = "Enabled"
+order = 2
+
+[[parameters]]
+name = "mode"
+type = "text"
+default = "run"
+options = ["run", "freeze", "bypass"]
+ui = { control = "dropdown" }
+label = "Mode"
+order = 4

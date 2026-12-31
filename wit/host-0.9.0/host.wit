@@ -1,0 +1,31 @@
+package sentinel:host@0.9.0;
+
+// The node's control inputs and outputs in binary64. A port's manifest
+// declares its shape with `value_type` (`float`, `int`, `bool`, `vec2`,
+// `vec3`, `vec4`, `color`, or `{ param = "<name>" }` for a shape one of the
+// node's parameters chooses); a port that declares none passes values on as
+// they arrive. `control-ports@0.4.0` reads and writes the same ports in 32
+// bits.
+interface control-values {
+    use sentinel:graphics/types@0.2.0.{diagnostic};
+
+    record control-value {
+        // One component for a float, an int or a bool (0 or 1), two to four
+        // for a vector, four for a colour (red, green, blue, alpha).
+        components: list<f64>,
+        // The control tick its producer wrote it in.
+        tick-stamp: u64,
+        stale: bool,
+    }
+
+    // The value reaching one of the node's control inputs, converted to the
+    // shape the input declares by core section 8.8's table; none while
+    // nothing is linked to it, nothing has reached it, or no conversion
+    // joins the two shapes.
+    read: func(port: string) -> result<option<control-value>, diagnostic>;
+    // Writes one of the node's control outputs in this evaluation: one to
+    // four components, as many as the output's declared shape has, of any
+    // binary64 value, NaN and the infinities included (`std@1` section 2.1
+    // rule 3).
+    write: func(port: string, components: list<f64>) -> result<_, diagnostic>;
+}

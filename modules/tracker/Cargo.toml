@@ -1,0 +1,40 @@
+[package]
+name = "tracker"
+version = "1.0.0"
+edition = "2021"
+publish = false
+license = "MIT"
+description = "Tracker: one performer of a trackers buffer as values, read back through the host's buffer transfer."
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wit-bindgen-rt = { version = "=0.44.0", features = ["bitflags"] }
+# The TrackerRecord rows and how a cabled buffer of them is read, shared with
+# PSN In and PSN Out.
+sentinel-psn = { path = "../../shared/sentinel-psn" }
+
+[package.metadata.component]
+package = "sentinel:tracker"
+
+[package.metadata.component.target]
+path = "wit"
+world = "module"
+
+[package.metadata.component.target.dependencies]
+"sentinel:buffers" = { path = "../../wit/buffers-0.1.0" }
+"sentinel:graphics" = { path = "../../wit/graphics-0.2.0" }
+"sentinel:host" = { path = "../../wit/host-0.9.0" }
+"sentinel:host-v6" = { path = "../../wit/host-0.6.0" }
+"sentinel:host-v5" = { path = "../../wit/host-0.5.0" }
+"sentinel:host-v4" = { path = "../../wit/host-0.4.0" }
+"sentinel:lifecycle" = { path = "../../wit/lifecycle-0.1.0" }
+"sentinel:runtime" = { path = "../../wit/runtime-0.2.0" }
+"sentinel:runtime-legacy" = { path = "../../wit/runtime-0.1.0" }
+"sentinel:state" = { path = "../../wit/state-0.1.0" }
+
+[profile.release]
+strip = "debuginfo"

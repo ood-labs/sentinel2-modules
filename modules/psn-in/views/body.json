@@ -1,0 +1,17 @@
+{
+  "schema": "sentinel.view",
+  "version": 1,
+  "root": {
+    "kind": "column",
+    "id": "body",
+    "children": [
+      {
+        "kind": "readout",
+        "id": "status",
+        "bind": "status/card",
+        "size": 12,
+        "layout": { "width": "100%", "height": 60 }
+      }
+    ]
+  }
+}

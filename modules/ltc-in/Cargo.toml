@@ -1,0 +1,33 @@
+[package]
+name = "ltc-in"
+version = "1.0.0"
+edition = "2021"
+publish = false
+license = "MIT"
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+wit-bindgen-rt = { version = "=0.44.0", features = ["bitflags"] }
+
+[package.metadata.component]
+package = "sentinel:ltc-in"
+
+[package.metadata.component.target]
+path = "wit"
+world = "module"
+
+[package.metadata.component.target.dependencies]
+"sentinel:graphics" = { path = "../../wit/graphics-0.2.0" }
+"sentinel:host-v4" = { path = "../../wit/host-0.4.0" }
+"sentinel:host-v46" = { path = "../../wit/host-0.46.0" }
+"sentinel:host" = { path = "../../wit/host-0.47.0" }
+"sentinel:host-v5" = { path = "../../wit/host-0.5.0" }
+"sentinel:lifecycle" = { path = "../../wit/lifecycle-0.1.0" }
+"sentinel:state" = { path = "../../wit/state-0.1.0" }
+
+[profile.release]
+strip = "debuginfo"

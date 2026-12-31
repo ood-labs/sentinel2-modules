@@ -41,6 +41,31 @@ interface control-ports {
     parameter-write: func(target: string, value-json: string, source: control-source) -> result<_, diagnostic>;
 }
 
+interface midi {
+    use sentinel:graphics/types@0.2.0.{diagnostic};
+    type port = u32;
+    enum direction { input, output }
+    record device { id: string, name: string, direction: direction }
+    record message { timestamp-ns: u64, bytes: list<u8> }
+    record input-batch {
+        messages: list<message>, dropped: u64, interval-ns: u64, drops-per-second: f64,
+    }
+    record port-state {
+        connected: bool, queued: u32, capacity: u32, sent: u64,
+        saturated: u64, dropped: u64, interval-ns: u64,
+        saturation-per-second: f64, drops-per-second: f64,
+        last-scheduled-ns: option<u64>, last-sent-ns: option<u64>,
+    }
+    enumerate: func() -> result<list<device>, diagnostic>;
+    open-input: func(device-id: string) -> result<port, diagnostic>;
+    open-output: func(device-id: string) -> result<port, diagnostic>;
+    read: func(handle: port, limit: u32) -> result<input-batch, diagnostic>;
+    send-at: func(handle: port, message: message, latency-ms: f64) -> result<_, diagnostic>;
+    cancel: func(handle: port) -> result<_, diagnostic>;
+    state: func(handle: port) -> result<port-state, diagnostic>;
+    close: func(handle: port) -> result<_, diagnostic>;
+}
+
 interface udp {
     use sentinel:graphics/types@0.2.0.{diagnostic};
     type socket = u32;
