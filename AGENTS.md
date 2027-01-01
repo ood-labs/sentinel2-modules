@@ -28,7 +28,8 @@ They need Rust and `cargo install cargo-component --version 0.21.1 --locked`. As
   `sentinel:host/background`.
 - What a person made is kept in settings or in the node's state. Anything else is gone when the module is built again.
 - Bytes from the network are untrusted: check every length, and never panic on them.
-- Raise `version` in `sentinel.toml` with every change.
+- While you try a change, `version` in `sentinel.toml` is one of your own: 100 on its first number (`1.0.2` becomes `101.0.2`), its last
+  number raised with every change. In a pull request it is the next number (`1.0.3`).
 - A change to a protocol needs a test with the bytes in it.
 - Write in the README only what was tried. Say what wasn't.
 - Test on `127.0.0.1`. Before a node sends to any other address, ask the person what is there.

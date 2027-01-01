@@ -4,8 +4,9 @@ You can work in any editor, or let an agent do it: [AGENTS.md](AGENTS.md) tells 
 
 ## See your change running
 
-1. Raise `version` in the module's `sentinel.toml`, for example from `1.0.2` to `1.0.3`. Sentinel 2 brings its own copy of the
-   module, and the version is how you tell the two apart in the Library.
+1. Give the module a version of your own in its `sentinel.toml`: put 100 on its first number, so `1.0.2` becomes `101.0.2`, and
+   raise the last one with each change. Sentinel 2 brings its own copy of the module, and the version tells the two apart. Don't
+   take the next number, like `1.0.3`: a later Sentinel 2 may bring that one, and yours would hide it.
 2. Put it into your Sentinel 2:
 
    ```sh
@@ -48,7 +49,8 @@ With a second version of a package, the generated code puts the version into the
 
 ## Send it
 
-Open a pull request. Keep it to one module where you can, and say:
+Put the version back to the next number first, for example `1.0.3`. Then open a pull request. Keep it to one module where you can,
+and say:
 
 - what it does now that it didn't before,
 - what you tried it with: the desk, the device or the program, with its version, and what you saw. "Not tried with a real desk"
