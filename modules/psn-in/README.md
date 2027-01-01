@@ -11,8 +11,7 @@ Runs in Sentinel 2 from 0.1.59 on. It comes with Sentinel 2, so you only need th
 2. If the computer has several networks, pick the tracking system's under **Listen On**.
 3. Cable **trackers** into a [Tracker](../tracker) for each performer you want to follow.
 
-No tracking system at hand? [Test Trackers](../test-trackers) makes people who walk about, or let
-[PSN Out](../psn-out) send to 127.0.0.1.
+No tracking system at hand? Any program that sends PosiStageNet on the same computer will do: let it send to 127.0.0.1.
 
 ## Build it
 

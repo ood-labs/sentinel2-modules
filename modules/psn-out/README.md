@@ -7,7 +7,7 @@ Runs in Sentinel 2 from 0.1.59 on. It comes with Sentinel 2, so you only need th
 
 ## Use it
 
-1. Cable a **trackers** output into it, from [PSN In](../psn-in) or [Test Trackers](../test-trackers).
+1. Cable a **trackers** output into it, for example from [PSN In](../psn-in).
 2. Set **Destination**. It starts at 127.0.0.1, this computer alone. PosiStageNet's own group is 236.10.10.10.
 3. If the computer has several networks, pick the right one under **Interface**.
 

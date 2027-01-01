@@ -7,7 +7,7 @@ Runs in Sentinel 2 from 0.1.59 on. It comes with Sentinel 2, so you only need th
 
 ## Use it
 
-1. Cable a **trackers** output into it, from [PSN In](../psn-in) or [Test Trackers](../test-trackers).
+1. Cable a **trackers** output into it, for example from [PSN In](../psn-in).
 2. Pick the performer under **Tracker**. The list names everyone heard now.
 3. Cable **position**, or **x**, **y** or **z**, to what should follow.
 
@@ -32,7 +32,7 @@ length is the turn in radians. The values are one or two frames late, since the 
 
 ## What has been tried
 
-- With Test Trackers and with positions sent on the same computer.
+- With made-up performers walking about inside Sentinel 2, and with positions sent on the same computer.
 - **Not with a real tracking system yet.**
 
 ## Ideas

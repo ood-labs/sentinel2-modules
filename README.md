@@ -19,7 +19,6 @@ Windows, macOS and Linux as it is. These modules use the same public interface a
 | [psn-in](modules/psn-in) | Receives performers' positions by PosiStageNet | 1.0.0 | 0.1.59 and later |
 | [psn-out](modules/psn-out) | Sends performers' positions by PosiStageNet | 1.0.0 | 0.1.59 and later |
 | [tracker](modules/tracker) | Follows one performer, as values any setting can take | 1.0.0 | 0.1.59 and later |
-| [test-trackers](modules/test-trackers) | Makes performers who walk about, for a rehearsal. No Rust: shaders alone | 1.0.0 | 0.1.59 and later |
 | [midi-clock-in](modules/midi-clock-in) | Runs the project with MIDI clock | 1.0.0 | 0.61.2 and later |
 | [web-data](modules/web-data) | Puts out a number from a web address | 1.0.0 | 0.61.2 and later |
 | [mesh](modules/mesh) | Brings a 3D model onto a cable | 1.0.0 | 0.61.2 and later |
