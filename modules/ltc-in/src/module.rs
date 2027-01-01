@@ -9,7 +9,6 @@ use crate::bindings::{
         host0_47_0::audio_input,
         host0_4_0::control_ports as ports,
         host0_5_0::state_access,
-        host0_9_0::control_values,
         state::{params, types::Value},
     },
 };
@@ -56,7 +55,6 @@ impl Node {
         for (leaf, words) in ["status/state", "status/state_detail", "status/state_cause"].into_iter().zip(&state) {
             self.say(leaf, words);
         }
-        give_time();
     }
 
     /// Reads the sound since the last evaluation, hands each word over with the moment it ended, and says how it stands.
@@ -116,15 +114,6 @@ impl Node {
         if self.written.get(leaf).map(String::as_str) != Some(words) {
             let _ = state_access::set(leaf, &Value::Text(words.into()));
             self.written.insert(leaf, words.into());
-        }
-    }
-}
-
-/// Gives out the time it is by the timecode, which the host keeps running between the messages.
-fn give_time() {
-    if let Ok(Some(stored)) = state_access::get("timecode/time") {
-        if let Value::Float(seconds) = stored.value {
-            let _ = control_values::write("timecode", &[seconds]);
         }
     }
 }

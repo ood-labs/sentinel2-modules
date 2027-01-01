@@ -8,7 +8,6 @@ use crate::bindings::{
         host0_4_0::{control_ports as ports, midi},
         host0_46_0::timecode,
         host0_5_0::state_access,
-        host0_9_0::control_values,
         state::{params, types::Value},
     },
 };
@@ -76,7 +75,6 @@ impl Node {
         for (leaf, words) in ["status/state", "status/state_detail", "status/state_cause"].into_iter().zip(&state) {
             self.say(leaf, words);
         }
-        give_time();
     }
 
     /// Opens the device a person picked, again under the same pick once it is plugged in, and says how it stands.
@@ -123,8 +121,6 @@ impl Node {
             _ if open => Ok(["live", "", ""].map(String::from)),
             _ if !self.listed && !self.name.is_empty() => Err(format!("device missing: {}", self.name)),
             Some(why) => Err(why.clone()),
-            // Picked before now, under an id that is not listed.
-            None if self.name.is_empty() => Err(why_away().unwrap_or_else(|| format!("device missing: {device}"))),
             None => Err(format!("{} is not open yet", self.name)),
         }
     }
@@ -145,23 +141,6 @@ fn away(why: &str) -> [String; 3] {
 
 fn said(why: bindings::sentinel::graphics::types::Diagnostic) -> String {
     format!("{}: {}", why.code, why.message)
-}
-
-/// Why the port is not open, as the host says it: it knows the device's name also where only its id was picked.
-fn why_away() -> Option<String> {
-    match state_access::get("midi/why") {
-        Ok(Some(state_access::StampedValue { value: Value::Text(why), .. })) if !why.is_empty() => Some(why),
-        _ => None,
-    }
-}
-
-/// Gives out the time it is by the timecode, which the host keeps running between the messages.
-fn give_time() {
-    if let Ok(Some(stored)) = state_access::get("timecode/time") {
-        if let Value::Float(seconds) = stored.value {
-            let _ = control_values::write("timecode", &[seconds]);
-        }
-    }
 }
 
 fn arrival(heard: Heard, received_ns: u64) -> timecode::Arrival {

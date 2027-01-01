@@ -3,15 +3,13 @@
 Hears SMPTE linear timecode, the kind a console, a recorder or a tape machine sends as sound. Sentinel's timelines, cues and
 beats can then run with it.
 
-Needs Sentinel 2 0.1.60 or later, which brings it too. You only need this copy to change it.
+Runs in Sentinel 2 from 0.1.59 on. It comes with Sentinel 2, so you only need this copy to change it.
 
 ## Use it
 
 1. Cable the sound into it, for example from Audio In.
 2. Pick the **Channel** the time code is on.
 3. Pick this node as Root's **Clock**. The card shows the time it hears.
-
-Its **Timecode** output gives that time in seconds, for any setting or module, whether or not the project's clock follows it.
 
 ## Build it
 

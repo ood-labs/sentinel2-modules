@@ -2,7 +2,7 @@
 
 Sends notes and control changes to a MIDI device or another program.
 
-Needs Sentinel 2 0.1.60 or later, which brings it too. You only need this copy to change it.
+Runs in Sentinel 2 from 0.1.59 on. It comes with Sentinel 2, so you only need this copy to change it.
 
 ## Use it
 

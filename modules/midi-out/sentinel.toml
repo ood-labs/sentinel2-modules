@@ -1,6 +1,6 @@
 [module]
 name = "midi-out"
-version = "0.2.5"
+version = "0.2.4"
 category = "output/midi"
 core_api_version = 1
 rate_domain = "control"

@@ -9,7 +9,7 @@
 [module]
 name = "mtc-in"
 display_name = "MTC In"
-version = "1.1.1"
+version = "1.0.1"
 category = "source/midi"
 search = ["timecode", "smpte", "console", "sync", "clock"]
 core_api_version = 1
@@ -33,14 +33,6 @@ demand_root = true
 reasoning = "Receive MIDI Time Code from the device a person picks"
 optional = true
 input_devices_from_grant = true
-
-# The time it is by the timecode, in seconds from 00:00:00:00, running on between its messages.
-[[outputs]]
-name = "timecode"
-type = "signal"
-required = false
-value_type = "float"
-label = "Timecode (seconds)"
 
 [[parameters]]
 name = "device_id"

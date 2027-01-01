@@ -12,10 +12,10 @@ Windows, macOS and Linux as it is. These modules use the same public interface a
 | [citp-server](modules/citp-server) | Shows the names and pictures of a Switcher's looks on a lighting desk that speaks CITP | 1.0.2 | 0.1.59 and later |
 | [osc-in](modules/osc-in) | Sets settings and recalls presets from OSC messages | 1.1.4 | 0.1.59 and later |
 | [osc-out](modules/osc-out) | Sends values, triggers and events as OSC messages | 1.0.0 | 0.1.59 and later |
-| [midi-in](modules/midi-in) | Brings in a MIDI device's notes, knobs and faders | 0.3.7 | 0.1.60 and later |
-| [midi-out](modules/midi-out) | Sends notes and control changes to a MIDI device | 0.2.5 | 0.1.60 and later |
-| [mtc-in](modules/mtc-in) | Runs the project with MIDI Time Code | 1.1.1 | 0.1.60 and later |
-| [ltc-in](modules/ltc-in) | Runs the project with SMPTE linear timecode, read from sound | 1.1.0 | 0.1.60 and later |
+| [midi-in](modules/midi-in) | Brings in a MIDI device's notes, knobs and faders | 0.3.6 | 0.1.59 and later |
+| [midi-out](modules/midi-out) | Sends notes and control changes to a MIDI device | 0.2.4 | 0.1.59 and later |
+| [mtc-in](modules/mtc-in) | Runs the project with MIDI Time Code | 1.0.1 | 0.1.59 and later |
+| [ltc-in](modules/ltc-in) | Runs the project with SMPTE linear timecode, read from sound | 1.0.0 | 0.1.59 and later |
 | [psn-in](modules/psn-in) | Receives performers' positions by PosiStageNet | 1.0.0 | 0.1.59 and later |
 | [psn-out](modules/psn-out) | Sends performers' positions by PosiStageNet | 1.0.0 | 0.1.59 and later |
 | [tracker](modules/tracker) | Follows one performer, as values any setting can take | 1.0.0 | 0.1.59 and later |
