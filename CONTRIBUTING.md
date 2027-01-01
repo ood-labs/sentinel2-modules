@@ -12,7 +12,8 @@ You can work in any editor, or let an agent do it: [AGENTS.md](AGENTS.md) tells 
    cargo module install citp-server
    ```
 
-   This copies the built module into `.sentinel/store` in your home folder. Sentinel 2 can be open meanwhile.
+   This copies the built module into `.sentinel/store` in your home folder. Sentinel 2 can be open meanwhile. If this is your
+   first module, open your project again or restart Sentinel 2.
 3. Add the node from the Library or by typing its name in the Graph, and pick the row with your version.
 
 `cargo module remove citp-server` takes yours out again. The copy that came with Sentinel 2 is never touched. A project

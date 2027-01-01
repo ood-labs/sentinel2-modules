@@ -149,6 +149,7 @@ fn clear(store: &Path) -> Outcome<bool> {
 fn install(name: &str) -> Outcome<()> {
     let (built, folder, store) = (build(name)?, folder_of(name)?, store_folder(name)?);
     clear(&store)?;
+    let first = store.parent().is_some_and(|modules| !modules.exists());
     fs::create_dir_all(&store).map_err(|error| said(&store, error))?;
     let mark = store.join(OURS);
     fs::write(&mark, "Put here by `cargo module install` of sentinel2-modules.\n").map_err(|error| said(&mark, error))?;
@@ -172,6 +173,9 @@ fn install(name: &str) -> Outcome<()> {
     let manifest = store.join("sentinel.toml");
     fs::copy(folder.join("sentinel.toml"), &manifest).map_err(|error| said(&manifest, error))?;
     println!("Installed into {}", store.display());
+    if first {
+        println!("This is your first module: open your project again or restart Sentinel 2.");
+    }
     Ok(())
 }
 
