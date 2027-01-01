@@ -14,7 +14,8 @@ You can work in any editor, or let an agent do it: [AGENTS.md](AGENTS.md) tells 
 
    This copies the built module into `.sentinel/store` in your home folder. Sentinel 2 can be open meanwhile. If this is your
    first module, open your project again or restart Sentinel 2.
-3. Add the node from the Library or by typing its name in the Graph, and pick the row with your version.
+3. Add the node from the Library or by typing its name in the Graph. Two rows have that name: yours is marked Unsigned, and
+   the card beside the list shows the version of the row under the pointer.
 
 `cargo module remove citp-server` takes yours out again. The copy that came with Sentinel 2 is never touched. A project
 that uses your version may not run without it, so switch its node back first.
@@ -34,7 +35,8 @@ it reach a network with stage equipment on it.
 ## If you need more of Sentinel 2's interface
 
 `wit/` holds the interfaces these modules use. Sentinel 2 has more. Your own Sentinel 2 brings all of them in its `wit/`
-folder. To use one:
+folder. On a Mac that is inside the app: right-click Sentinel 2, choose Show Package Contents, then `Contents/Resources/wit`.
+To use one:
 
 1. Copy its interface into `wit/<package>-<version>/`, keeping its `package` line.
 2. Name it in the module's `wit/world.wit`.

@@ -41,7 +41,8 @@ cargo module build citp-server      # makes modules/citp-server/target/wasm32-wa
 cargo module install citp-server    # builds it and puts it into your Sentinel 2
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md) says how to see your change running, how to go back, and how to send it.
+Sentinel 2 brings these modules too, so raise the version of yours before you install it, to tell the two apart.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how, how to go back, and how to send your change.
 
 ## What is where
 
