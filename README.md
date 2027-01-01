@@ -1,7 +1,8 @@
 # Sentinel 2 modules
 
 These are modules that come with Sentinel 2, with their source. Take one, change it, run it in your own Sentinel 2, and send
-the change back if others could use it. Everything here is under the [MIT license](LICENSE).
+the change back if others could use it. Everything here is under the [MIT license](LICENSE). The Rust libraries the modules use
+come from crates.io under MIT or Apache-2.0, one of them under Unicode-3.0 as well. None is copyleft.
 
 A module is a node you place in Sentinel 2's graph. It is written in Rust and built to one WebAssembly file, which runs on
 Windows, macOS and Linux as it is. These modules use the same public interface as anyone's: nothing here has a private way in.
@@ -11,10 +12,10 @@ Windows, macOS and Linux as it is. These modules use the same public interface a
 | [citp-server](modules/citp-server) | Shows the names and pictures of a Switcher's looks on a lighting desk that speaks CITP | 1.0.2 | 0.1.59 and later |
 | [osc-in](modules/osc-in) | Sets settings and recalls presets from OSC messages | 1.1.4 | 0.1.59 and later |
 | [osc-out](modules/osc-out) | Sends values, triggers and events as OSC messages | 1.0.0 | 0.1.59 and later |
-| [midi-in](modules/midi-in) | Brings in a MIDI device's notes, knobs and faders | 0.3.6 | 0.1.59 and later |
-| [midi-out](modules/midi-out) | Sends notes and control changes to a MIDI device | 0.2.4 | 0.1.59 and later |
-| [mtc-in](modules/mtc-in) | Runs the project with MIDI Time Code | 1.0.1 | 0.1.59 and later |
-| [ltc-in](modules/ltc-in) | Runs the project with SMPTE linear timecode, read from sound | 1.0.0 | 0.1.59 and later |
+| [midi-in](modules/midi-in) | Brings in a MIDI device's notes, knobs and faders | 0.3.7 | 0.1.60 and later |
+| [midi-out](modules/midi-out) | Sends notes and control changes to a MIDI device | 0.2.5 | 0.1.60 and later |
+| [mtc-in](modules/mtc-in) | Runs the project with MIDI Time Code | 1.1.1 | 0.1.60 and later |
+| [ltc-in](modules/ltc-in) | Runs the project with SMPTE linear timecode, read from sound | 1.1.0 | 0.1.60 and later |
 | [psn-in](modules/psn-in) | Receives performers' positions by PosiStageNet | 1.0.0 | 0.1.59 and later |
 | [psn-out](modules/psn-out) | Sends performers' positions by PosiStageNet | 1.0.0 | 0.1.59 and later |
 | [tracker](modules/tracker) | Follows one performer, as values any setting can take | 1.0.0 | 0.1.59 and later |
@@ -31,9 +32,11 @@ cargo install cargo-component --version 0.21.1 --locked
 Rust also needs a linker. On a Mac, `xcode-select --install` brings one. On Linux it is the package `gcc`. On Windows it is
 Microsoft's C++ Build Tools.
 
-Then, in this folder:
+Then get this folder and work in it:
 
 ```sh
+git clone https://github.com/ood-labs/sentinel2-modules.git
+cd sentinel2-modules
 cargo module build citp-server      # makes modules/citp-server/target/wasm32-wasip1/release/citp_server.wasm
 cargo module install citp-server    # builds it and puts it into your Sentinel 2
 ```

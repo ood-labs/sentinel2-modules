@@ -9,6 +9,7 @@ world module {
     import sentinel:host/midi@0.4.0;
     import sentinel:host/control-ports@0.4.0;
     import sentinel:host/state-access@0.5.0;
+    import sentinel:host/control-values@0.9.0;
     import sentinel:host/timecode@0.46.0;
     export sentinel:lifecycle/lifecycle@0.1.0;
 }

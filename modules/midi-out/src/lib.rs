@@ -121,6 +121,14 @@ fn connected(handle: Option<u32>) -> Result<bool, String> {
     }
 }
 
+/// Why the port is not open, as the host says it: it knows the device's name also where only its id was picked.
+fn why_away() -> Option<String> {
+    match state_access::get("midi/why") {
+        Ok(Some(state_access::StampedValue { value: StateValue::Text(why), .. })) if !why.is_empty() => Some(why),
+        _ => None,
+    }
+}
+
 /// Opens the device picked, and one that was not there then as it is plugged
 /// in; says whether its port serves. The host opens an unplugged device again
 /// under the same handle.
@@ -190,7 +198,10 @@ fn sync_device(runtime: &mut Runtime, device: &str, refresh: i64, now: u64) -> R
     }
     let away = (runtime.handle.is_some() && !open).then(|| {
         let name = &runtime.device_name;
-        if holds_output(&runtime.devices, "name", name) {
+        if name == device {
+            // Picked before now, under an id that is not listed.
+            why_away().unwrap_or_else(|| format!("device missing: {name}"))
+        } else if holds_output(&runtime.devices, "name", name) {
             format!("{name} is not open yet")
         } else {
             format!("device missing: {name}")

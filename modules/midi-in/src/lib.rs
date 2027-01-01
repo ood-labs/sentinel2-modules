@@ -510,6 +510,14 @@ fn list_devices(runtime: &mut Runtime, state: &mut State) {
     }
 }
 
+/// Why the port is not open, as the host says it: it knows the device's name also where only its id was picked.
+fn why_away() -> Option<String> {
+    match state_access::get("midi/why") {
+        Ok(Some(state_access::StampedValue { value: StateValue::Text(why), .. })) if !why.is_empty() => Some(why),
+        _ => None,
+    }
+}
+
 fn sync_device(runtime: &mut Runtime, state: &mut State) -> Result<(), String> {
     let device = params::get_text("device_id")?;
     let generation = params::get_int("refresh_generation")?;
@@ -580,7 +588,10 @@ fn sync_device(runtime: &mut Runtime, state: &mut State) -> Result<(), String> {
     // node's diagnostics hold its own reason while it has not.
     runtime.away = (runtime.handle.is_some() && !open).then(|| {
         let name = &runtime.device_name;
-        if holds_input(&state.devices, "name", name) {
+        if *name == device {
+            // Picked before now, under an id that is not listed.
+            why_away().unwrap_or_else(|| format!("device missing: {name}"))
+        } else if holds_input(&state.devices, "name", name) {
             format!("{name} is not open yet")
         } else {
             format!("device missing: {name}")

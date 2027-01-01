@@ -2,7 +2,7 @@
 
 Brings in a MIDI device: its notes, and each knob or fader you teach it as an output of its own.
 
-Runs in Sentinel 2 from 0.1.59 on. It comes with Sentinel 2, so you only need this copy to change it.
+Needs Sentinel 2 0.1.60 or later, which brings it too. You only need this copy to change it.
 
 ## Use it
 

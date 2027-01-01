@@ -9,7 +9,7 @@
 [module]
 name = "ltc-in"
 display_name = "LTC In"
-version = "1.0.0"
+version = "1.1.0"
 category = "source/audio"
 search = ["timecode", "smpte", "linear", "console", "sync", "clock"]
 core_api_version = 1
@@ -33,6 +33,14 @@ demand_root = true
 name = "audio"
 type = "audio"
 required = false
+
+# The time it is by the timecode, in seconds from 00:00:00:00, running on between its messages.
+[[outputs]]
+name = "timecode"
+type = "signal"
+required = false
+value_type = "float"
+label = "Timecode (seconds)"
 
 [[parameters]]
 name = "channel"

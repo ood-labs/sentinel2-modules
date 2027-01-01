@@ -2,13 +2,15 @@
 
 Receives MIDI Time Code from a console, a recorder or another program. Sentinel's timelines, cues and beats can then run with it.
 
-Runs in Sentinel 2 from 0.1.59 on. It comes with Sentinel 2, so you only need this copy to change it.
+Needs Sentinel 2 0.1.60 or later, which brings it too. You only need this copy to change it.
 
 ## Use it
 
 1. Pick the **Device**.
 2. Pick this node as Root's **Clock**.
 3. Start the console. The card shows the time it hears.
+
+Its **Timecode** output gives that time in seconds, for any setting or module, whether or not the project's clock follows it.
 
 ## Build it
 
