@@ -1,0 +1,21 @@
+// Mesh View: a model lit plainly, drawn on the calls every
+// module has. One cable from a Mesh brings the buffers and the model's name;
+// the pictures its materials use are opened by that name.
+package sentinel:mesh-view@1.0.0;
+
+world module {
+    import sentinel:state/params@0.1.0;
+    import sentinel:node-context/context@0.1.0;
+    import sentinel:graphics/types@0.3.0;
+    import sentinel:graphics/gpu@0.3.0;
+    import sentinel:graphics/textures@0.7.0;
+    import sentinel:graphics/samplers@0.7.0;
+    import sentinel:graphics/draws@0.7.0;
+    import sentinel:buffers/buffers@0.1.0;
+    import sentinel:host/buffer-transfer@0.4.0;
+    import sentinel:host/state-access@0.5.0;
+    import sentinel:host/output-extent@0.16.0;
+    import sentinel:bundles/bundles@1.0.0;
+    import sentinel:mesh/meshes@1.0.0;
+    export sentinel:lifecycle/lifecycle@0.1.0;
+}

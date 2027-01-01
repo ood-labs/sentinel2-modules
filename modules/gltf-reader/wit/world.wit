@@ -1,0 +1,7 @@
+// The glTF reader: reads .glb and .gltf into sentinel:mesh's one form.
+package sentinel:gltf-reader@1.0.0;
+
+world package-reader {
+    import sentinel:mesh/reader-host@1.0.0;
+    export sentinel:mesh/reader@1.0.0;
+}

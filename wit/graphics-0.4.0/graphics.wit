@@ -1,0 +1,15 @@
+package sentinel:graphics@0.4.0;
+
+interface types {
+    // How vertices make shapes; triangle-list is the usual one.
+    enum primitive-topology { triangle-list, triangle-strip, line-list, line-strip, point-list }
+    // The faces culled. A triangle whose corners run clockwise on screen
+    // faces front.
+    enum cull-mode { none, front, back }
+    // none writes the fragment; add adds it (one,
+    // one); alpha lays it over by its alpha (source alpha, one minus source
+    // alpha; its alpha one, one minus source alpha); premultiplied lays a
+    // premultiplied fragment over (one, one minus source alpha).
+    enum blend-mode { none, add, alpha, premultiplied }
+    record draw-state { topology: primitive-topology, cull: cull-mode, blend: blend-mode }
+}

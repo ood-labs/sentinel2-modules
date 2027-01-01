@@ -1,0 +1,43 @@
+[package]
+name = "mesh-view"
+version = "1.1.0"
+edition = "2021"
+publish = false
+license = "MIT"
+description = "Mesh View: a model lit plainly, with a camera to turn it."
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wit-bindgen-rt = { version = "=0.44.0", features = ["bitflags"] }
+
+[package.metadata.component]
+package = "sentinel:mesh-view"
+
+[package.metadata.component.target]
+path = "wit"
+world = "module"
+
+[package.metadata.component.target.dependencies]
+"sentinel:buffers" = { path = "../../wit/buffers-0.1.0" }
+"sentinel:bundles" = { path = "../../wit/bundles-1.0.0" }
+"sentinel:graphics-v2" = { path = "../../wit/graphics-0.2.0" }
+"sentinel:graphics-v3" = { path = "../../wit/graphics-0.3.0" }
+"sentinel:graphics-v4" = { path = "../../wit/graphics-0.4.0" }
+"sentinel:graphics-v5" = { path = "../../wit/graphics-0.5.0" }
+"sentinel:graphics-v6" = { path = "../../wit/graphics-0.6.0" }
+"sentinel:graphics" = { path = "../../wit/graphics-0.7.0" }
+"sentinel:host-v4" = { path = "../../wit/host-0.4.0" }
+"sentinel:host-v5" = { path = "../../wit/host-0.5.0" }
+"sentinel:host" = { path = "../../wit/host-0.16.0" }
+"sentinel:lifecycle" = { path = "../../wit/lifecycle-0.1.0" }
+"sentinel:mesh" = { path = "../../wit/mesh-1.0.0" }
+"sentinel:node-context" = { path = "../../wit/node-context-0.1.0" }
+"sentinel:state" = { path = "../../wit/state-0.1.0" }
+
+[profile.release]
+strip = "debuginfo"
+opt-level = 3

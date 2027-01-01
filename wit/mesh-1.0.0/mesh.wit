@@ -1,0 +1,91 @@
+package sentinel:mesh@1.0.0;
+
+// What a mesh is, whatever file it came from. Meters, Y up, left-handed; cross(b - a, c - a) of a front face's corners points out of it.
+interface types {
+    // Each stream's bytes, tightly packed, little-endian.
+    variant %stream {
+        // 64 bytes a vertex: position f32x3 at 0, normal f32x3 at 16, tangent f32x4 at 32, uv f32x2 at 48, zeros between.
+        vertices,
+        // u32, three a triangle.
+        indices,
+        // u32, the object of each vertex.
+        vertex-objects,
+        // f32x2 a vertex: a second UV set and on, from 1. 0, 0 is a picture's top left, as in the vertices.
+        uv(u32),
+        // f32x4 a vertex, linear, from 0.
+        color(u32),
+        // f32x4 a vertex, by the file's own name.
+        attribute(string),
+        // u32x4 a vertex; kept, and moved by nothing yet.
+        joints,
+        // f32x4 a vertex, as joints.
+        weights,
+    }
+    record bounds { low: tuple<f32, f32, f32>, high: tuple<f32, f32, f32> }
+    record group { object: u32, material: u32, first-index: u32, index-count: u32, box: bounds }
+    record object { name: string, parent: option<u32>, transform: list<f32>, box: bounds, visible: bool }
+    record picture-use { picture: u32, uv-set: u32, scale: tuple<f32, f32>, offset: tuple<f32, f32>, turn: f32 }
+    enum alpha { opaque, mask, blend }
+    record material {
+        name: string, base-color: tuple<f32, f32, f32, f32>, metallic: f32, roughness: f32,
+        emissive: tuple<f32, f32, f32>, normal-scale: f32, occlusion: f32, alpha: alpha, alpha-cutoff: f32, two-sided: bool,
+        base-color-picture: option<picture-use>, metal-rough-picture: option<picture-use>, normal-picture: option<picture-use>,
+        occlusion-picture: option<picture-use>, emissive-picture: option<picture-use>,
+    }
+    enum picture-format { png, jpeg }
+    // `linear`: numbers, as a normal map holds; else a colour in sRGB.
+    record picture { name: string, format: picture-format, width: u32, height: u32, linear: bool, bytes: u64 }
+    // The times a moving mesh knows, in seconds; none for a still one, as every mesh is today.
+    record span { first: f64, last: f64, rate: f64 }
+    record stream-size { name: %stream, bytes: u64, moves: bool }
+    // Something the person should know: the object, what was found, what was done, what to change in the exporting program.
+    record note { object: string, found: string, done: string, fix: string }
+    record description {
+        streams: list<stream-size>, groups: list<group>, objects: list<object>, materials: list<material>,
+        pictures: list<picture>, moments: option<span>,
+    }
+}
+
+// What a module calls to use a mesh, in its tick or a background job.
+interface meshes {
+    use types.{description, %stream, note};
+    use sentinel:graphics/types@0.2.0.{diagnostic, buffer, texture};
+    variant mesh-state { loading(f32), ready, failed(string) }
+    // `asset:<id>`; the number already given where it is open. Its package declares `fs.read_project`, as for sound-assets' open; the person is asked nothing.
+    open: func(asset: string) -> result<u32, string>;
+    state: func(mesh: u32) -> mesh-state;
+    await-ready: func(mesh: u32, timeout-ms: u32) -> mesh-state;
+    describe: func(mesh: u32) -> result<description, string>;
+    // What its reader found; while the file waits its turn to be read, one that says what for.
+    notes: func(mesh: u32) -> list<note>;
+    // `moment` in seconds; a still mesh takes any and gives the same. At most 16 MiB a call.
+    read: func(mesh: u32, name: %stream, moment: f64, offset: u64, length: u32) -> result<list<u8>, string>;
+    // The same bytes from the host to the node's buffer, not through the module. `would-block` past the tick's budget.
+    upload: func(mesh: u32, name: %stream, moment: f64, offset: u64, length: u64, target: buffer, at: u64) -> result<_, diagnostic>;
+    // The picture unpacked by the host into the whole of `target`, scaled to its size.
+    upload-picture: func(mesh: u32, picture: u32, target: texture) -> result<_, diagnostic>;
+    close: func(mesh: u32) -> bool;
+}
+
+// What a package that reads a format exports.
+interface reader {
+    use types.{note};
+    // The other files it needs, as relative names in the file's own folder or below it.
+    companions: func(file: string) -> result<list<string>, string>;
+    read: func(file: string) -> result<list<note>, string>;
+}
+
+// What a reader may call while it runs, and all it may call.
+interface reader-host {
+    use types.{description, %stream};
+    size: func(file: string) -> result<u64, string>;
+    // At most 16 MiB a call; `file` is the asset's own name or one its `companions` answered.
+    read-file: func(file: string, offset: u64, length: u32) -> result<list<u8>, string>;
+    // Once, before any write. Refused by name past the limits.
+    begin: func(what: description) -> result<_, string>;
+    // At most 16 MiB a call, in any order; every byte once.
+    write: func(name: %stream, offset: u64, bytes: list<u8>) -> result<_, string>;
+    write-picture: func(picture: u32, offset: u64, bytes: list<u8>) -> result<_, string>;
+    // False once the person stopped it or the project let the file go: end soon, or be ended.
+    progress: func(done: u64, of: u64) -> bool;
+}

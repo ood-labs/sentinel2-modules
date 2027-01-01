@@ -1,0 +1,76 @@
+# Mesh: a 3D file of the project, read by the package that reads
+# its format, as a bundle of GPU buffers and the name it is opened by, for its
+# pictures. Metres, Y up, left-handed, front faces clockwise.
+
+[module]
+name = "mesh"
+display_name = "Mesh"
+version = "1.0.0"
+category = "source/models"
+search = ["3d", "model", "geometry", "gltf", "glb", "import", "object"]
+core_api_version = 1
+author = "Sentinel Team"
+license = "MIT"
+description = "A 3D model from the project's assets, as buffers any module can draw. Metres, Y up, left-handed."
+tags = ["starter/media", "3d/source"]
+
+[permissions."fs.read_project"]
+reasoning = "Read the 3D file the node's asset parameter names"
+
+[[outputs]]
+name = "mesh"
+type = "bundle"
+required = false
+members = [
+    { key = "vertices", type = "buffer", element = "MeshVertex" },
+    { key = "indices", type = "buffer", element = "u32" },
+    { key = "vertex_objects", type = "buffer", element = "u32" },
+    { key = "groups", type = "buffer", element = "MeshGroup" },
+    { key = "materials", type = "buffer", element = "MeshMaterial" },
+    { key = "objects", type = "buffer", element = "MeshObject" },
+    { key = "asset", type = "control" },
+]
+
+[[parameters]]
+name = "asset"
+type = "asset_ref"
+accept = ["mesh"]
+label = "Model"
+default = ""
+
+[[parameters]]
+name = "scale"
+type = "float"
+default = 1.0
+min = 0.0001
+max = 10000.0
+step = 0.01
+ui = { control = "drag" }
+randomize = false
+label = "Scale"
+description = "How many meters one unit of the file is. 0.01 for a file made in centimeters."
+
+[[parameters]]
+name = "up_axis"
+type = "enum"
+options = ["Y", "Z"]
+default = "Y"
+randomize = false
+label = "Up Axis"
+description = "The axis that points up in the file. Pick Z where the model lies on its back."
+
+[[parameters]]
+name = "turn_faces"
+type = "bool"
+default = false
+randomize = false
+label = "Turn Faces"
+description = "Turns every face over, for a model that shows its inside."
+
+[[parameters]]
+name = "new_normals"
+type = "bool"
+default = false
+randomize = false
+label = "New Normals"
+description = "Makes the model's normals anew from its faces, for one that is lit in patches."

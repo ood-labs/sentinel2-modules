@@ -1,0 +1,32 @@
+package sentinel:bundles@1.1.0;
+
+interface buffer-members {
+    use sentinel:graphics/types@0.2.0.{buffer, diagnostic};
+    use sentinel:buffers/types@0.1.0.{element-layout};
+
+    // Makes `target` the member `key` of the bundle output `port`, of `count`
+    // elements, with no copy: whoever reads the bundle reads this buffer.
+    //
+    // The node allocated `target` itself with storage and copy-src usage, of
+    // exactly `count` times the element's stride (rounded up to 4 bytes). The
+    // element is checked by the host's own reflection, as a plan's is.
+    //
+    // It takes effect when the evaluation ends without an error, and `target`
+    // is then the node's no longer: its handle is stale, so nothing writes
+    // what others read. An evaluation that fails gives nothing and the node
+    // keeps the buffer.
+    //
+    // A member stands in every later evaluation until another is given or it
+    // is taken back, and through a reload. Of two given under one key in one
+    // evaluation the last stands. One buffer may be given under two keys.
+    //
+    // Refused by name: a `port` that is no bundle output of the node, a `key`
+    // its manifest lists as another kind than buffer, a size past the device's
+    // largest storage binding or buffer, more than 64 given members, a `count`
+    // of 0 (take the member back), and a buffer that is not the node's own.
+    give: func(port: string, key: string, target: buffer, count: u64, element: element-layout) -> result<_, diagnostic>;
+
+    // The member is given no more: whoever reads it finds it absent. Nothing
+    // happens where none was given.
+    take-back: func(port: string, key: string) -> result<_, diagnostic>;
+}

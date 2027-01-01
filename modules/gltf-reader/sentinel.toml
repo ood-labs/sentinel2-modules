@@ -1,0 +1,18 @@
+# The glTF reader: a package that reads a format is no node. It
+# exports sentinel:mesh/reader@1.0.0, runs when a .glb or .gltf is opened, and
+# may touch that file and the files it names beside it, nothing else.
+
+[module]
+name = "gltf-reader"
+display_name = "glTF Reader"
+version = "1.0.0"
+core_api_version = 1
+author = "Sentinel Team"
+license = "MIT"
+description = "Reads .glb and .gltf 3D files: their triangles, normals, colours, materials, pictures and objects."
+tags = ["mesh/reader", "3d/import"]
+
+[[asset_kinds]]
+kind = "mesh"
+extensions = ["glb", "gltf"]
+label = "3D model"

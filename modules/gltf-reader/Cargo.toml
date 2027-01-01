@@ -1,0 +1,32 @@
+[package]
+name = "gltf-reader"
+version = "1.0.0"
+edition = "2021"
+publish = false
+license = "MIT"
+description = "The glTF reader: .glb and .gltf files read into sentinel:mesh@1.0.0's one form."
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wit-bindgen-rt = { version = "=0.44.0", features = ["bitflags"] }
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = "=1.0.157"
+
+[package.metadata.component]
+package = "sentinel:gltf-reader"
+
+[package.metadata.component.target]
+path = "wit"
+world = "package-reader"
+
+[package.metadata.component.target.dependencies]
+"sentinel:graphics" = { path = "../../wit/graphics-0.2.0" }
+"sentinel:mesh" = { path = "../../wit/mesh-1.0.0" }
+
+[profile.release]
+strip = "debuginfo"
+opt-level = 3

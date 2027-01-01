@@ -1,0 +1,13 @@
+package sentinel:host@0.16.0;
+
+// The extent asked of each of the node's outputs. The host keeps, for each
+// texture output a panel follows, the pane's size in pixels at its
+// resolution scale (a Script desk's embed, a preview, a Display Sink that
+// owns the node: whichever sizes it now), clamped to the device's guest
+// extent limit. It changes as the person drags the pane, and each change
+// wakes the node for one evaluation.
+interface output-extent {
+    // The width and height asked of output `port` now; none while no panel
+    // asks a size of it, when the module keeps the size it was prepared at.
+    asked: func(port: string) -> option<tuple<u32, u32>>;
+}

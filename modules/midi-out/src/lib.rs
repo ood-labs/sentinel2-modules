@@ -34,6 +34,12 @@ struct Runtime {
     settings: Option<(u8, f64)>,
     suspended: bool,
     last_cc: BTreeMap<u32, u8>,
+    /// Each control's newest value. One that found no room is sent from here
+    /// at a later tick, whether or not its cable brings a new one by then.
+    newest_cc: BTreeMap<u32, u8>,
+    cable: model::Cable,
+    /// The control that found no room, first at the next tick.
+    next_cc: usize,
     devices: Vec<Value>,
     started_ns: u64,
     input_dropped: u64,
@@ -121,6 +127,14 @@ fn connected(handle: Option<u32>) -> Result<bool, String> {
     }
 }
 
+/// Why the port is not open, as the host says it: it knows the device's name also where only its id was picked.
+fn why_away() -> Option<String> {
+    match state_access::get("midi/why") {
+        Ok(Some(state_access::StampedValue { value: StateValue::Text(why), .. })) if !why.is_empty() => Some(why),
+        _ => None,
+    }
+}
+
 /// Opens the device picked, and one that was not there then as it is plugged
 /// in; says whether its port serves. The host opens an unplugged device again
 /// under the same handle.
@@ -190,7 +204,10 @@ fn sync_device(runtime: &mut Runtime, device: &str, refresh: i64, now: u64) -> R
     }
     let away = (runtime.handle.is_some() && !open).then(|| {
         let name = &runtime.device_name;
-        if holds_output(&runtime.devices, "name", name) {
+        if name == device {
+            // Picked before now, under an id that is not listed.
+            why_away().unwrap_or_else(|| format!("device missing: {name}"))
+        } else if holds_output(&runtime.devices, "name", name) {
             format!("{name} is not open yet")
         } else {
             format!("device missing: {name}")
@@ -220,6 +237,7 @@ fn tick(runtime: &mut Runtime) -> Result<Value, String> {
         // Invalid settings cannot leave an earlier note generation sounding.
         if let Some(handle) = runtime.handle { midi::cancel(handle).map_err(diagnostic)?; }
         runtime.last_cc.clear();
+        runtime.cable.cleared();
         return Err("midi-output-settings-invalid".into());
     }
     sync_device(runtime, &device, refresh, now)?;
@@ -229,9 +247,11 @@ fn tick(runtime: &mut Runtime) -> Result<Value, String> {
     if runtime.settings != Some(settings) || (suspended && !runtime.suspended) {
         if let Some(handle) = runtime.handle { midi::cancel(handle).map_err(diagnostic)?; }
         runtime.last_cc.clear();
+        runtime.cable.cleared();
     }
     runtime.settings = Some(settings);
     runtime.suspended = suspended;
+    runtime.cable.tick(now);
     if mode != "freeze" {
         let batch = ports::event_read("events", 1024).map_err(diagnostic)?;
         if batch.overflow_per_second != 0.0 || batch.missed_per_second != 0.0 {
@@ -253,20 +273,33 @@ fn tick(runtime: &mut Runtime) -> Result<Value, String> {
                     Err(_) => runtime.input_dropped += 1,
                 }
             }
-            for cc in runtime.ccs.clone() {
-                if let Some(sample) = ports::signal_read(&cc.port()).map_err(diagnostic)? {
-                    if sample.stale { continue; }
-                    if let Some(value) = model::cc_value(sample.value) {
-                        if runtime.last_cc.get(&cc.id) != Some(&value)
-                            && send(runtime, now, latency, [0xb0 | (channel as u8 - 1), cc.number, value]) {
-                            runtime.last_cc.insert(cc.id, value);
-                        }
-                    }
+            let ccs = runtime.ccs.clone();
+            for cc in &ccs {
+                let Some(sample) = ports::signal_read(&cc.port()).map_err(diagnostic)? else {
+                    runtime.newest_cc.remove(&cc.id);
+                    continue;
+                };
+                // A sender on a slower clock than this one reads stale at the
+                // ticks between; one that was never fresh is no value.
+                if sample.stale && !runtime.newest_cc.contains_key(&cc.id) { continue; }
+                if let Some(value) = model::cc_value(sample.value) { runtime.newest_cc.insert(cc.id, value); }
+            }
+            let first = runtime.next_cc;
+            for place in (0..ccs.len()).map(|step| (first + step) % ccs.len()) {
+                let cc = &ccs[place];
+                let Some(value) = runtime.newest_cc.get(&cc.id).copied() else { continue };
+                if runtime.last_cc.get(&cc.id) == Some(&value) { continue; }
+                runtime.next_cc = place;
+                if !runtime.cable.has_room() { break; }
+                if send(runtime, now, latency, [0xb0 | (channel as u8 - 1), cc.number, value]) {
+                    runtime.last_cc.insert(cc.id, value);
                 }
+                runtime.next_cc = place + 1;
             }
         }
     }
     let stats = runtime.handle.map(midi::state).transpose().map_err(diagnostic)?;
+    if let Some(port) = &stats { runtime.cable.port_has(now, port.queued, (latency * 1e6).round() as u64); }
     let elapsed = now.saturating_sub(runtime.started_ns).max(1) as f64 / 1e9;
     let (sent, queued, dropped, saturated, rate, late, saturation_rate, drop_rate) = match &stats {
         Some(s) => (s.sent, s.queued, s.dropped, s.saturated, s.sent as f64 * 1e9 / s.interval_ns.max(1) as f64,
@@ -334,7 +367,7 @@ fn endpoint_record(open: bool, device: &str, error: Option<&str>) -> (&'static s
 fn send(runtime: &mut Runtime, origin: u64, latency: f64, bytes: [u8; 3]) -> bool {
     let Some(handle) = runtime.handle else { runtime.send_refused += 1; return false; };
     match midi::send_at(handle, &midi::Message { timestamp_ns: origin, bytes: bytes.to_vec() }, latency) {
-        Ok(()) => { runtime.submitted += 1; true }
+        Ok(()) => { runtime.submitted += 1; runtime.cable.took_one(); true }
         Err(error) => {
             runtime.send_refused += 1;
             // A device that is away is said as that, and not once it is back.

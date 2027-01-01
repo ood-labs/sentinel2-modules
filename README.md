@@ -12,14 +12,19 @@ Windows, macOS and Linux as it is. These modules use the same public interface a
 | [citp-server](modules/citp-server) | Shows the names and pictures of a Switcher's looks on a lighting desk that speaks CITP | 1.0.2 | 0.1.59 and later |
 | [osc-in](modules/osc-in) | Sets settings and recalls presets from OSC messages | 1.1.4 | 0.1.59 and later |
 | [osc-out](modules/osc-out) | Sends values, triggers and events as OSC messages | 1.0.0 | 0.1.59 and later |
-| [midi-in](modules/midi-in) | Brings in a MIDI device's notes, knobs and faders | 0.3.6 | 0.1.59 and later |
-| [midi-out](modules/midi-out) | Sends notes and control changes to a MIDI device | 0.2.4 | 0.1.59 and later |
-| [mtc-in](modules/mtc-in) | Runs the project with MIDI Time Code | 1.0.1 | 0.1.59 and later |
-| [ltc-in](modules/ltc-in) | Runs the project with SMPTE linear timecode, read from sound | 1.0.0 | 0.1.59 and later |
+| [midi-in](modules/midi-in) | Brings in a MIDI device's notes, knobs and faders | 0.3.7 | 0.61.2 and later |
+| [midi-out](modules/midi-out) | Sends notes and control changes to a MIDI device | 0.2.6 | 0.61.2 and later |
+| [mtc-in](modules/mtc-in) | Runs the project with MIDI Time Code | 1.1.1 | 0.61.2 and later |
+| [ltc-in](modules/ltc-in) | Runs the project with SMPTE linear timecode, read from sound | 1.1.0 | 0.61.2 and later |
 | [psn-in](modules/psn-in) | Receives performers' positions by PosiStageNet | 1.0.0 | 0.1.59 and later |
 | [psn-out](modules/psn-out) | Sends performers' positions by PosiStageNet | 1.0.0 | 0.1.59 and later |
 | [tracker](modules/tracker) | Follows one performer, as values any setting can take | 1.0.0 | 0.1.59 and later |
 | [test-trackers](modules/test-trackers) | Makes performers who walk about, for a rehearsal. No Rust: shaders alone | 1.0.0 | 0.1.59 and later |
+| [midi-clock-in](modules/midi-clock-in) | Runs the project with MIDI clock | 1.0.0 | 0.61.2 and later |
+| [web-data](modules/web-data) | Puts out a number from a web address | 1.0.0 | 0.61.2 and later |
+| [mesh](modules/mesh) | Brings a 3D model onto a cable | 1.0.0 | 0.61.2 and later |
+| [mesh-view](modules/mesh-view) | Shows a 3D model, with a camera to turn it | 1.1.0 | 0.61.2 and later |
+| [gltf-reader](modules/gltf-reader) | Teaches Sentinel to open `.glb` and `.gltf` files. No node of its own | 1.0.0 | 0.61.2 and later |
 
 ## Build one and run it
 

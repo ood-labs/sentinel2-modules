@@ -1,0 +1,281 @@
+# Mesh View: a model lit plainly, with a camera to turn it. One
+# cable from a Mesh brings its buffers and its name, by which the pictures its
+# materials use are opened.
+
+[module]
+name = "mesh-view"
+display_name = "Mesh View"
+version = "1.1.0"
+category = "generator/video"
+search = ["3d", "model", "geometry", "render", "camera", "gltf", "glb"]
+core_api_version = 1
+author = "Sentinel Team"
+license = "MIT"
+description = "A 3D model lit plainly, with a camera to turn it. Over the picture, W comes closer and S goes back."
+tags = ["starter/media", "3d/view"]
+max_texture_dimension = 8192
+
+[[inputs]]
+name = "mesh"
+type = "bundle"
+required = false
+
+[[parameters]]
+name = "view"
+type = "enum"
+options = ["Whole model", "Free"]
+default = "Whole model"
+label = "View"
+group = "Camera"
+description = "Whole model counts the camera's place in the model's own size, so any model fills the picture. Free counts it in meters."
+order = 0
+
+[[parameters]]
+name = "light"
+type = "float"
+default = 0.7
+min = 0
+max = 8
+label = "Light"
+group = "Look"
+order = 1
+
+[[parameters]]
+name = "light_turn"
+type = "float"
+default = 35.0
+min = -180
+max = 180
+label = "Light turn"
+group = "Look"
+description = "Degrees to the side of the camera."
+order = 2
+
+[[parameters]]
+name = "fill"
+type = "float"
+default = 0.35
+min = 0
+max = 4
+label = "Fill light"
+group = "Look"
+description = "The light from everywhere, which metal mirrors."
+order = 3
+
+[[parameters]]
+name = "background"
+type = "color"
+default = [0.02, 0.022, 0.026]
+label = "Background"
+group = "Look"
+order = 4
+
+[[parameters]]
+name = "smoothing"
+type = "enum"
+options = ["4 samples", "Off"]
+default = "4 samples"
+label = "Smoothing"
+group = "Look"
+description = "4 samples smooths the edges, at the cost of some graphics memory. Off leaves them stepped."
+order = 5
+
+[[parameters]]
+name = "camera_mode"
+type = "enum"
+default = "orbit"
+options = ["fly", "orbit"]
+group = "Camera"
+description = "Camera interaction mode"
+randomize = false
+label = "Mode"
+order = 5
+
+[[parameters]]
+name = "camera_pos_x"
+type = "float"
+default = 0.0
+min = -100000.0
+max = 100000.0
+step = 0.1
+ui = { control = "drag" }
+group = "Camera"
+description = "Camera X position"
+randomize = false
+label = "Position X"
+order = 6
+
+[[parameters]]
+name = "camera_pos_y"
+type = "float"
+default = 0.6
+min = -100000.0
+max = 100000.0
+step = 0.1
+ui = { control = "drag" }
+group = "Camera"
+description = "Camera Y position"
+randomize = false
+label = "Position Y"
+order = 7
+
+[[parameters]]
+name = "camera_pos_z"
+type = "float"
+default = 3.0
+min = -100000.0
+max = 100000.0
+step = 0.1
+ui = { control = "drag" }
+group = "Camera"
+description = "Camera Z position"
+randomize = false
+label = "Position Z"
+order = 8
+
+[[parameters]]
+name = "camera_target_x"
+type = "float"
+default = 0.0
+min = -100000.0
+max = 100000.0
+step = 0.1
+ui = { control = "drag" }
+group = "Camera"
+description = "Orbit target X position"
+randomize = false
+label = "Target X"
+order = 9
+
+[[parameters]]
+name = "camera_target_y"
+type = "float"
+default = 0.0
+min = -100000.0
+max = 100000.0
+step = 0.1
+ui = { control = "drag" }
+group = "Camera"
+description = "Orbit target Y position"
+randomize = false
+label = "Target Y"
+order = 10
+
+[[parameters]]
+name = "camera_target_z"
+type = "float"
+default = 0.0
+min = -100000.0
+max = 100000.0
+step = 0.1
+ui = { control = "drag" }
+group = "Camera"
+description = "Orbit target Z position"
+randomize = false
+label = "Target Z"
+order = 11
+
+[[parameters]]
+name = "camera_distance"
+type = "float"
+default = 3.0
+min = 0.01
+max = 1000.0
+group = "Camera"
+description = "Orbit distance"
+randomize = false
+label = "Distance"
+order = 12
+
+[[parameters]]
+name = "camera_yaw"
+type = "float"
+default = 30.0
+step = 1.0
+ui = { control = "drag" }
+group = "Camera"
+description = "Camera yaw (degrees)"
+randomize = false
+label = "Turn"
+order = 13
+
+[[parameters]]
+name = "camera_pitch"
+type = "float"
+default = -15.0
+min = -89.0
+max = 89.0
+group = "Camera"
+description = "Camera pitch (degrees)"
+randomize = false
+label = "Tilt"
+order = 14
+
+[[parameters]]
+name = "camera_fov"
+type = "float"
+default = 45.0
+min = 10.0
+max = 120.0
+group = "Camera"
+description = "Field of view (degrees)"
+randomize = false
+label = "Field of View"
+order = 15
+
+[[parameters]]
+name = "camera_move_speed"
+type = "float"
+default = 3.0
+min = 0.1
+max = 100.0
+group = "Camera"
+description = "Fly speed (units a second)"
+randomize = false
+label = "Move Speed"
+order = 16
+
+[[parameters]]
+name = "camera_near"
+type = "float"
+default = 0.01
+min = 0.001
+max = 100000.0
+step = 0.01
+ui = { control = "drag" }
+group = "Camera"
+description = "Near clip plane"
+randomize = false
+label = "Near Clip"
+order = 17
+
+[[parameters]]
+name = "camera_far"
+type = "float"
+default = 100.0
+min = 1.0
+max = 1000000.0
+step = 1.0
+ui = { control = "drag" }
+group = "Camera"
+description = "Far clip plane"
+randomize = false
+label = "Far Clip"
+order = 18
+
+[[outputs]]
+name = "image"
+type = "texture"
+format = "rgba16f"
+dimensions = "follow_panel"
+fallback = "1280x720"
+
+[permissions."fs.read_project"]
+reasoning = "Read the pictures of the model on its cable"
+
+[ui.viewport]
+surface_id = "mesh-view"
+
+[ui.viewport.camera]
+modes = ["fly", "orbit"]
+default_mode = "orbit"

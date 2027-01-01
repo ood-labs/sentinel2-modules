@@ -1,0 +1,44 @@
+package sentinel:graphics@0.6.0;
+
+interface types {
+    use sentinel:graphics/types@0.3.0.{texture, buffer, shader, binding};
+    // A u32 the module's own GPU work has written at offset (a multiple of
+    // 4) of buffer, which has the copy-source usage, by the time the list
+    // draws: drawn up to max.
+    record written-count { buffer: buffer, offset: u64, max: u32 }
+    // A count known when the call is made, or one the GPU wrote.
+    variant draw-count { number(u32), written(written-count) }
+    // One draw: its shader's vs_main and fs_main, its bindings, its vertices,
+    // and its instances, numbered from 0 by @builtin(instance_index).
+    record draw { shader: shader, bindings: list<binding>, vertices: draw-count, instances: draw-count }
+    // A depth draw's depth32-float texture, cleared to 1.0 first when clear,
+    // kept as the passes before left it otherwise, as 0.5's.
+    record depth-attachment { texture: texture, clear: bool }
+    // The device's limits a module sizes its work by, by their wgpu names:
+    // 0.3's twelve, three more per-stage limits (max-buffers-per-shader-stage
+    // is wgpu's max_buffers_and_acceleration_structures_per_shader_stage, the
+    // storage and uniform buffers a stage binds together), each the value the
+    // device was created with, and draw-list's two bounds.
+    record device-limits {
+        max-compute-workgroup-storage-size: u32,
+        max-storage-buffers-per-shader-stage: u32,
+        max-storage-textures-per-shader-stage: u32,
+        max-sampled-textures-per-shader-stage: u32,
+        max-compute-invocations-per-workgroup: u32,
+        max-compute-workgroup-size-x: u32,
+        max-compute-workgroup-size-y: u32,
+        max-compute-workgroup-size-z: u32,
+        max-compute-workgroups-per-dimension: u32,
+        max-texture-dimension2d: u32,
+        max-storage-buffer-binding-size: u64,
+        max-buffer-size: u64,
+        max-uniform-buffers-per-shader-stage: u32,
+        max-samplers-per-shader-stage: u32,
+        max-buffers-per-shader-stage: u32,
+        // The vertices one draw-list call draws in all, each draw's vertices
+        // times its instances.
+        max-draw-list-vertices: u32,
+        // The draws one draw-list call takes.
+        max-draw-list-draws: u32,
+    }
+}

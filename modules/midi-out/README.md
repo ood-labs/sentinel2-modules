@@ -2,7 +2,7 @@
 
 Sends notes and control changes to a MIDI device or another program.
 
-Runs in Sentinel 2 from 0.1.59 on. It comes with Sentinel 2, so you only need this copy to change it.
+Needs Sentinel 2 0.61.2 or later, which brings it too. You only need this copy to change it.
 
 ## Use it
 
@@ -12,6 +12,9 @@ Runs in Sentinel 2 from 0.1.59 on. It comes with Sentinel 2, so you only need th
 
 Notes leave **Latency** after they were played, 40 ms at first, so that all are equally late in place of some being early. One that
 would leave later than **Late Limit** allows is skipped. The end of a note is always sent, so none is left sounding.
+
+A MIDI cable carries about 1,000 messages a second. When more controls move than fit, each sends fewer steps, always its newest value,
+and notes don't wait for them.
 
 ## Build it
 

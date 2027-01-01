@@ -1,0 +1,67 @@
+# Web Data: a module on the host's web
+# requests (`sentinel:host/web`), in the control rate domain. It asks the
+# address a person types, again every so often, and puts out the number at one
+# place of the answer. Status leaves: `status/text`, what stands at that place;
+# `status/shown`, its start, on the card; `status/state` and
+# `status/state_detail`, whether the address serves and why not.
+
+[module]
+name = "web-data"
+display_name = "Web Data"
+version = "1.0.0"
+category = "source/web"
+search = ["web", "http", "https", "json", "api", "rest", "url", "internet", "fetch", "weather", "feed", "download"]
+core_api_version = 1
+rate_domain = "control"
+author = "Sentinel Team"
+license = "MIT"
+description = "Asks a web address every so often and puts out the number it finds at one place of the answer."
+tags = ["starter/input", "control/input", "input/network"]
+
+# It reads the network, so in deterministic mode its readings come from the
+# input log.
+[evaluation]
+live_input = true
+
+[permissions."net.http"]
+reasoning = "Ask the web address a person types"
+optional = true
+any_domain = true
+
+[[outputs]]
+name = "number"
+type = "signal"
+required = false
+value_type = "float"
+label = "Number"
+
+[[parameters]]
+name = "address"
+type = "text"
+default = ""
+label = "Address"
+description = "The web address it asks, such as https://example.com/data.json."
+order = 1
+
+[[parameters]]
+name = "place"
+type = "text"
+default = ""
+label = "Place"
+description = "Where in the answer to look: names, and positions in a list from 0, with a dot between, such as list.0.main.temp. Empty takes the whole answer."
+order = 2
+
+[[parameters]]
+name = "every"
+type = "float"
+min = 0.1
+max = 86400.0
+default = 60.0
+label = "Every (s)"
+description = "The seconds from one request to the next. A slow answer is waited for, and never asked for twice."
+order = 3
+
+[[ui.views]]
+name = "body"
+record = "views/body.json"
+size = [160, 40]

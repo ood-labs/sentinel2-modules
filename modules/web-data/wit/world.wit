@@ -1,0 +1,13 @@
+// Web Data: its parameters, a web request (`net.http`), its status leaves and the number it found.
+
+package sentinel:web-data@1.0.0;
+
+world module {
+    import sentinel:state/types@0.1.0;
+    import sentinel:state/params@0.1.0;
+    import sentinel:host/control-ports@0.4.0;
+    import sentinel:host/state-access@0.5.0;
+    import sentinel:host/control-values@0.9.0;
+    import sentinel:host/web@0.51.0;
+    export sentinel:lifecycle/lifecycle@0.1.0;
+}

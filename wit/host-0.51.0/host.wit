@@ -1,0 +1,80 @@
+package sentinel:host@0.51.0;
+
+interface web {
+    use sentinel:graphics/types@0.2.0.{diagnostic};
+
+    type request = u32;
+
+    // A key the operating system's store keeps, put in by the host: the node never sees it. It goes over HTTPS alone, to a
+    // host the manifest lists by its whole name, and only once the person set it for that host and this module.
+    record key {
+        // One of the manifest's `keys`.
+        name: string,
+        // What stands in front of it, such as `Bearer ` with its space.
+        before: string,
+    }
+
+    variant header-value {
+        text(string),
+        key(key),
+    }
+
+    record header {
+        name: string,
+        value: header-value,
+    }
+
+    record ask {
+        method: string,
+        // `https://host/path?query`. Never shown past its host and port, since a path can be a key itself.
+        address: string,
+        headers: list<header>,
+        // At most 64 MiB; empty for none.
+        body: list<u8>,
+        // How long to wait for the connect and for the first byte: 30 seconds unless it says otherwise, at most an hour. An
+        // answer that has begun has no end time.
+        wait-ms: option<u32>,
+        // The SHA-256 of a device's own certificate, 64 hex digits, taken though nobody the computer trusts signed it. A
+        // refusal's words name the one the device showed.
+        certificates: list<string>,
+    }
+
+    enum request-phase {
+        // Its turn, its lookup, its checks or its first byte.
+        waiting,
+        // The status and the headers are there, and bytes arrive.
+        answering,
+        // The whole answer has arrived; what is unread stays to be read.
+        done,
+        // `words` says why.
+        failed,
+    }
+
+    record request-state {
+        phase: request-phase,
+        // In words a person reads.
+        words: string,
+        // The HTTP status, zero before there is one. A 404 is an answer: `done`, not `failed`.
+        status: u16,
+        // The answer's headers, their names in small letters.
+        headers: list<tuple<string, string>>,
+        received: u64,
+        unread: u64,
+    }
+
+    record piece {
+        bytes: list<u8>,
+        // Nothing follows these.
+        end: bool,
+    }
+
+    // Returns at once with the request's number. 32 of a node run at once; the next waits its turn. The number holds over a
+    // reload of the module and a new build of it.
+    send: func(ask: ask) -> result<request, diagnostic>;
+    state: func(request: request) -> result<request-state, diagnostic>;
+    // The oldest bytes not read yet: at most `limit`, and at most 65536. At 8 MiB unread the host stops reading the answer
+    // until the node reads.
+    read: func(request: request, limit: u32) -> result<piece, diagnostic>;
+    // Ends it and forgets its number. An answer read to its end needs none; the oldest of those go by themselves.
+    cancel: func(request: request) -> result<_, diagnostic>;
+}

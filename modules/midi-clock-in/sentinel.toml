@@ -1,0 +1,56 @@
+# MIDI Clock In: a module on the host's MIDI input
+# and its beat-clock interface, in the control rate domain. It counts the clock
+# of the device a person picks and hands each pulse, start, stop and song
+# position to the host with the moment it arrived; the project's transport
+# follows it once a person picks it as Root's Clock. Status leaves:
+# `status/tempo`, the tempo the host makes of it; `status/playing`, whether its
+# music runs, as far as the device said; `status/state`,
+# `status/state_detail` and `status/state_cause`, whether its device serves.
+
+[module]
+name = "midi-clock-in"
+display_name = "MIDI Clock In"
+version = "1.0.0"
+category = "source/midi"
+search = ["tempo", "bpm", "beat", "sync", "clock", "drum machine", "mixer", "ableton", "transport"]
+core_api_version = 1
+rate_domain = "control"
+author = "Sentinel Team"
+license = "MIT"
+description = "Receives MIDI clock from a drum machine, a DJ mixer or a music program. Pick it as Root's Clock and the project's tempo, start and stop are that device's."
+tags = ["starter/input", "signal/midi", "control/input"]
+
+# It reads a MIDI device, so its messages keep their arrival order and in
+# deterministic mode its readings come from the input log.
+[evaluation]
+live_input = true
+
+# A demand root: the transport follows it while nothing shows the node and no
+# cable leaves it.
+[execution]
+demand_root = true
+
+[permissions."device.io:midi"]
+reasoning = "Receive MIDI clock from the device a person picks"
+optional = true
+input_devices_from_grant = true
+
+[[outputs]]
+name = "tempo"
+type = "signal"
+required = false
+value_type = "float"
+label = "Tempo (BPM)"
+
+[[parameters]]
+name = "device_id"
+type = "text"
+machine = "midi_in"
+default = ""
+label = "Device"
+order = 1
+
+[[ui.views]]
+name = "body"
+record = "views/body.json"
+size = [160, 40]

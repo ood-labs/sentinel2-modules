@@ -1,0 +1,37 @@
+[package]
+name = "mesh"
+version = "1.0.0"
+edition = "2021"
+publish = false
+license = "MIT"
+description = "Mesh: a 3D file of the project as GPU buffers any module can draw."
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wit-bindgen-rt = { version = "=0.44.0", features = ["bitflags"] }
+
+[package.metadata.component]
+package = "sentinel:mesh-node"
+
+[package.metadata.component.target]
+path = "wit"
+world = "module"
+
+[package.metadata.component.target.dependencies]
+"sentinel:buffers" = { path = "../../wit/buffers-0.1.0" }
+"sentinel:bundles" = { path = "../../wit/bundles-1.1.0" }
+"sentinel:bundles-v1" = { path = "../../wit/bundles-1.0.0" }
+"sentinel:graphics" = { path = "../../wit/graphics-0.2.0" }
+"sentinel:host" = { path = "../../wit/host-0.5.0" }
+"sentinel:host-v4" = { path = "../../wit/host-0.4.0" }
+"sentinel:lifecycle" = { path = "../../wit/lifecycle-0.1.0" }
+"sentinel:mesh" = { path = "../../wit/mesh-1.0.0" }
+"sentinel:state" = { path = "../../wit/state-0.1.0" }
+
+[profile.release]
+strip = "debuginfo"
+opt-level = 3

@@ -1,0 +1,17 @@
+{
+  "schema": "sentinel.view",
+  "version": 1,
+  "root": {
+    "kind": "column",
+    "id": "body",
+    "children": [
+      {
+        "kind": "readout",
+        "id": "shown",
+        "bind": "status/shown",
+        "size": 16,
+        "layout": { "width": "100%", "height": 28 }
+      }
+    ]
+  }
+}

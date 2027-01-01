@@ -1,0 +1,32 @@
+package sentinel:host@0.49.0;
+
+interface beat-clock {
+    use sentinel:graphics/types@0.2.0.{diagnostic};
+
+    // What a node receives its beat as. A project whose transport follows it is saved with this word; the format has none
+    // for `other`.
+    enum signal { midi-clock, link, other }
+
+    record arrival {
+        // Every pulse received so far, in quarter notes: a 24th for each of MIDI's. It gives the tempo, so it goes on
+        // rising while the music stands, by the pulses that came alone, and never falls. A node loaded again counts from
+        // 0 anew.
+        count: f64,
+        // Where the source's music is at that same moment, in quarter notes from its start; none until the source says so.
+        // With none the transport takes the tempo alone, and Play, Stop and Seek stay the person's.
+        place: option<f64>,
+        // Whether its music plays. A place that moves while it stands moves the transport there.
+        running: bool,
+        // When it arrived, in nanoseconds of the host's monotonic clock, which a MIDI message, a datagram and a serial
+        // port's bytes are stamped with. Never later than now, nor earlier than the last one published.
+        received-ns: u64,
+    }
+
+    // Says what this node receives, so that it is listed and can be picked before its first beat. Said again it changes
+    // nothing.
+    declare: func(signal: signal) -> result<_, diagnostic>;
+
+    // Hands over what the node counts, in the order it came: each pulse as it was received, and a start, a stop or a moved
+    // place. Smooth nothing. A refusal says why; the ones before stand.
+    publish: func(arrival: arrival) -> result<_, diagnostic>;
+}

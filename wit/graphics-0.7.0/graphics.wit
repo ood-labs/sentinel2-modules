@@ -1,0 +1,104 @@
+package sentinel:graphics@0.7.0;
+
+interface types {
+    use sentinel:graphics/types@0.3.0.{texture, buffer, shader, texture-format, extent3d, sampler-filter, sampler-wrap,
+        binding};
+    use sentinel:graphics/types@0.6.0.{draw-count};
+    record texture-ask {
+        size: extent3d,
+        format: texture-format,
+        // 0.3's texture usage flags.
+        usage: u32,
+        // Level 0 is the texture at its size, and each level after it half
+        // as wide and half as high, never under 1. 1 makes level 0 alone, and
+        // 0 every level down to 1 by 1.
+        levels: u32,
+        // 1, or 4: a texture draws are smoothed in, resolved into another as
+        // the pass ends.
+        samples: u32,
+    }
+    record sampler-ask {
+        // How texels are mixed where the picture is shown smaller than it
+        // is, where it's shown larger, and from one level to the next.
+        min: sampler-filter,
+        mag: sampler-filter,
+        between-levels: sampler-filter,
+        wrap-u: sampler-wrap,
+        wrap-v: sampler-wrap,
+        // 1 to 16: how many samples a surface seen at a slant may take. Above
+        // 1 the three filters are linear.
+        anisotropy: u8,
+        // The levels it reads, 0 the largest.
+        level-min: f32,
+        level-max: f32,
+    }
+    // What a pass draws into. With resolve-to, a 4-sample texture is averaged
+    // into that one, of its size and format with one sample, as the pass
+    // ends.
+    record attachment { texture: texture, resolve-to: option<texture> }
+    // A depth32-float texture of the target's size and samples, cleared to
+    // 1.0 first when clear, else as the passes before left it.
+    record depth-attachment { texture: texture, clear: bool }
+    // Indices from offset on, u32 when wide, else u16; offset is a multiple
+    // of an index's size.
+    record index-source { buffer: buffer, offset: u64, wide: bool }
+    // One draw. Without indices count is its vertices. With them count is
+    // its indices, and @builtin(vertex_index) is the index read.
+    record indexed-draw {
+        shader: shader,
+        bindings: list<binding>,
+        indices: option<index-source>,
+        count: draw-count,
+        instances: draw-count,
+    }
+}
+
+interface draws {
+    use sentinel:graphics/types@0.3.0.{candidate-id, texture-format, diagnostic, source-map, binding-layout-entry};
+    use sentinel:graphics/types@0.4.0.{draw-state};
+    use sentinel:graphics/types@0.5.0.{depth-mode};
+    use types.{attachment, depth-attachment, indexed-draw};
+    // Admitted as 0.5's submit-depth-draw-shader is, for passes of samples
+    // (1 or 4), with a depth texture or without one.
+    submit-draw-shader-with: func(label: string, wgsl: string, layout: list<binding-layout-entry>,
+        target-format: texture-format, state: draw-state, depth: option<depth-mode>, samples: u32, sources: source-map)
+        -> result<candidate-id, diagnostic>;
+    // 0.6's draw-list, with indices and smooth edges, under its rules and
+    // bounds. Refused by name besides: a target, a depth texture and a
+    // shader of different samples, a resolve-to of another size, format or
+    // samples, or with a target of one sample (code texture-samples); a
+    // buffer without the index usage, an offset that's no multiple of an
+    // index's size, or a count that reads past the buffer's end (code
+    // draw-indices).
+    draw-list-with: func(target: attachment, depth: option<depth-attachment>, draws: list<indexed-draw>)
+        -> result<_, diagnostic>;
+}
+
+interface samplers {
+    use sentinel:graphics/types@0.3.0.{sampler, diagnostic};
+    use types.{sampler-ask};
+    // Refused by name (code sampler): anisotropy outside 1 to 16, or above 1
+    // with a nearest filter; levels below 0 or level-max below level-min.
+    allocate-sampler-with: func(ask: sampler-ask) -> result<sampler, diagnostic>;
+}
+
+interface textures {
+    use sentinel:graphics/types@0.3.0.{texture, diagnostic};
+    use types.{texture-ask};
+    // Refused by name: samples other than 1 and 4; 4 samples with more than
+    // one level, with rgba32-float, or with the storage usage (code
+    // texture-samples); more levels than the size has (code texture-levels);
+    // and 0.3's allocate-texture refusals. A node's output is a texture of
+    // one level and one sample.
+    allocate-texture-with: func(ask: texture-ask) -> result<texture, diagnostic>;
+    // Fills each level from the one above it, as part of the node's work in
+    // the order it's recorded. A texel is the mean of those it covers, in
+    // the numbers the texture holds, so a picture's colors must be linear
+    // (rgba8-unorm holding sRGB numbers comes out too dark). Refused by name:
+    // a texture of one level, a level's own handle, a depth32-float texture
+    // (code texture-levels).
+    fill-levels: func(texture: texture) -> result<_, diagnostic>;
+    // One level as a texture of its own, to bind, draw into or upload into.
+    // The same level answers the same handle; destroy-texture lets it go.
+    texture-level: func(texture: texture, level: u32) -> result<texture, diagnostic>;
+}
