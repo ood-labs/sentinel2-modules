@@ -64,6 +64,12 @@ fn a_desk_is_heard_in_each_version() {
     is(2, "'GELT 'PNG 20 8000 4800 00 01 0000", Msex::V1_2, Heard::FolderPictures { wanted: png, kind: 1, folders: vec![] });
 
     is(1, "'GVSr", Msex::V1_1, Heard::Sources);
+    let live = |msex: Msex, format: Option<Format>| {
+        Heard::Stream(StreamAsk { source: 1, msex, format, width: 320, height: 180, fps: 15, seconds: 5 })
+    };
+    is(0, "'RqSt 0100 'JPEG 4001 b400 0f 05", Msex::V1_0, live(Msex::V1_0, Some(Format::Jpeg)));
+    is(1, "'RqSt 0100 'RGB8 4001 b400 0f 05", Msex::V1_1, live(Msex::V1_1, Some(Format::Rgb8)));
+    is(2, "'RqSt 0100 'fJPG 4001 b400 0f 05", Msex::V1_2, live(Msex::V1_2, None));
     is(2, "'Zzzz 0102", Msex::V1_2, Heard::Unknown { cookie: *b"Zzzz", cut_short: false });
     is(9, "'GVSr", Msex::V1_2, Heard::Sources);
 
@@ -164,7 +170,7 @@ fn the_server_names_itself() {
     is(
         server(Msex::V1_2, 9, &us),
         "0900 'MSEX",
-        &format!("0102 'SInf '{id} 5300 3200 0000 00 01 38 03 0001 0101 0201 0100 02 'JPEG 'RGB8 01 'RGB8 01 'ArtNet/0/0/1 00"),
+        &format!("0102 'SInf '{id} 5300 3200 0000 00 01 38 03 0001 0101 0201 0100 02 'JPEG 'RGB8 02 'JPEG 'RGB8 01 'ArtNet/0/0/1 00"),
     );
 }
 
@@ -200,7 +206,24 @@ fn what_is_on_air_and_what_changed_is_said_in_each_version() {
     let sets = format!("0201 {} {}", "00".repeat(30), "00".repeat(32));
     is(updated(Msex::V1_2, &[1, 8], true), "0000 'MSEX", &format!("0102 'ELUp 01 01000000 03 {sets}"));
     is(refused(7, *b"GEfx"), "0700 'MSEX", "0102 'Nack 'GEfx");
-    is(sources(Msex::V1_1, 7), "0700 'MSEX", "0101 'VSrc 0000");
+}
+
+#[test]
+fn the_live_picture_is_offered_and_sent_in_each_version() {
+    is(sources(Msex::V1_1, 7, None), "0700 'MSEX", "0101 'VSrc 0000");
+    let output = "0100 0100 4f00 7500 7400 7000 7500 7400 0000 00 ff 0000 8007 3804";
+    is(sources(Msex::V1_0, 7, Some((1920, 1080))), "0700 'MSEX", &format!("0100 'VSrc {output}"));
+    is(sources(Msex::V1_2, 7, Some((1920, 1080))), "0700 'MSEX", &format!("0102 'VSrc {output}"));
+
+    let id = "0123456789abcdef0123456789abcdef0123";
+    let rgb = Picture { format: Format::Rgb8, width: 2, height: 1, bytes: &[1, 2, 3, 4, 5, 6] };
+    is(frame(Msex::V1_0, id, &rgb), "0000 'MSEX", "0100 'StFr 0100 'RGB8 0200 0100 0600 030201 060504");
+    is(frame(Msex::V1_1, id, &rgb), "0000 'MSEX", "0101 'StFr 0100 'RGB8 0200 0100 0600 010203 040506");
+    is(frame(Msex::V1_2, id, &rgb), "0000 'MSEX", &format!("0102 'StFr '{id} 0100 'RGB8 0200 0100 0600 010203 040506"));
+    let jpeg = Picture { format: Format::Jpeg, width: 2, height: 1, bytes: &[0xff, 0xd8] };
+    is(frame(Msex::V1_0, id, &jpeg), "0000 'MSEX", "0100 'StFr 0100 'JPEG 0200 0100 0200 ffd8");
+    let full = Picture { bytes: &vec![0; MAX_PICTURE], ..jpeg };
+    assert!(frame(Msex::V1_2, id, &full).len() <= 65_507, "one datagram");
 }
 
 #[test]

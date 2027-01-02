@@ -31,9 +31,17 @@ They need Rust and `cargo install cargo-component --version 0.21.1 --locked`. As
 - While you try a change, `version` in `sentinel.toml` is one of your own: 100 on its first number (`1.0.2` becomes `101.0.2`), its last
   number raised with every change. In a pull request it is the next number (`1.0.3`).
 - A change to a protocol needs a test with the bytes in it.
+- Sending: [CONTRIBUTING.md](CONTRIBUTING.md#send-it). Show the person the whole change and its text first. Fork, push and open the pull request
+  only after they say yes: it is public at once, under their name.
 - Write in the README only what was tried. Say what wasn't.
 - Test on `127.0.0.1`. Before a node sends to any other address, ask the person what is there.
 - New dependencies are under MIT, Apache-2.0, BSD or similar. No GPL, LGPL or AGPL.
+
+## A new module
+
+[CONTRIBUTING.md](CONTRIBUTING.md#make-a-new-module) has the steps and what it needs to be taken. Ask the person what it is
+called, which name stands in `author`, and for the picture of it, or show them yours before it goes in. Each new module is
+decided on by itself, by the maker of Sentinel 2: never tell the person that theirs will be taken.
 
 ## Seeing it run
 

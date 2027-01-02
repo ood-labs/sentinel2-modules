@@ -170,6 +170,9 @@ pub struct Camera {
     pub light: f32,
     pub turn: f32,
     pub fill: f32,
+    /// From where within a pixel the picture is looked at, as a part of the
+    /// picture's width and height.
+    pub within: [f32; 2],
 }
 
 impl Camera {
@@ -186,8 +189,8 @@ impl Camera {
         let mut bytes = Vec::with_capacity(LOOK_BYTES);
         let mut put = |values: [f32; 4]| bytes.extend(values.iter().flat_map(|value| value.to_le_bytes()));
         let row = |[x, y, z]: [f32; 3], w: f32| [x, y, z, w];
-        put(row(self.right, 0.0));
-        put(row(self.up(), 0.0));
+        put(row(self.right, 2.0 * self.within[0]));
+        put(row(self.up(), 2.0 * self.within[1]));
         put(row(self.forward, 0.0));
         put(row(self.eye, f32::from(u8::from(self.whole))));
         // A picture taller than wide steps back, so the sides stay in it too.
@@ -295,6 +298,7 @@ mod tests {
             light: 1.0,
             turn: 0.0,
             fill: 0.3,
+            within: [0.25, -0.5],
         };
         assert_eq!(camera.up(), [0.0, 1.0, 0.0]);
         let look = camera.look(&Plan::whole(3).draws[0], [true, false, false, false, true], [true, false, false, false, false], 4, true);

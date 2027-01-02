@@ -538,10 +538,18 @@ def watch(args, log, session, source, form, size, fps, uuid):
     timeout, told = 2, OrderedDict(source=source, format=form, asked=[*size, fps], timeout_s=2)
     log.about['session'].setdefault('streams', []).append(told)
 
-    def frames(since):
+    def by_way(since):
         with log.lock:
-            return [r for r in log.heard if r['name'] == 'MSEX/StFr' and r['t'] >= since
+            rows = [r for r in log.heard if r['name'] == 'MSEX/StFr' and r['t'] >= since
                     and r['fields'].get('SourceIdentifier') == source and r['fields'].get('FrameFormat') == form]
+        ways = OrderedDict()
+        for row in rows:
+            ways.setdefault(row['way'], []).append(row)
+        return ways
+
+    def frames(since):
+        """A server may send each frame to both groups, and a desk listens to one: the frames of the fuller way."""
+        return max(by_way(since).values(), key=len, default=[])
 
     def ask(seconds):
         session.send('RqSt', SourceIdentifier=source, FrameFormat=form, FrameWidth=size[0], FrameHeight=size[1], FPS=fps, Timeout=seconds)
@@ -557,7 +565,7 @@ def watch(args, log, session, source, form, size, fps, uuid):
     after = [r for r in frames(began) if r['t'] > last + timeout + 0.5]
     told.update(frames=len(kept), seconds=round(log.now() - began - timeout - 1.5, 2), first_frame_s=round(kept[0]['t'] - began, 3) if kept else None,
                 after_it_ran_out=len(after), sizes=sorted({f"{r['fields'].get('FrameWidth')}x{r['fields'].get('FrameHeight')}" for r in kept}),
-                ways=sorted({r['way'].split()[0] for r in kept}))
+                ways=sorted({r['way'].split()[0] for r in kept}), each_way=OrderedDict((way, len(rows)) for way, rows in by_way(began).items()))
     if not kept:
         log.note(f'no {form} frame came for the subscription')
     if after:

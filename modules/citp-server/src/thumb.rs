@@ -1,13 +1,15 @@
 //! The pictures' work, done on a worker: a frame read back becomes a look's
 //! JPEG, and a look's JPEG becomes the picture a desk asked for, at its size
 //! and in its format. A look with no picture yet is drawn as a card with its
-//! number.
+//! number. A frame of the live picture becomes one datagram's worth in each
+//! format it was asked for.
 
 use image::codecs::jpeg::JpegEncoder;
 use image::imageops::{self, FilterType};
 use image::{ExtendedColorType, ImageFormat, RgbImage};
 
 use crate::shelf::MOST_JPEG;
+use crate::live;
 use crate::wire::{Format, Wanted, MAX_PICTURE};
 
 /// A kept picture's sides at most.
@@ -88,6 +90,7 @@ impl<'a> Unpack<'a> {
 
 const KEEP: u32 = 1;
 const MAKE: u32 = 2;
+const STREAM: u32 = 3;
 
 /// Where a frame's rows stand in what was read back.
 #[derive(Clone, Copy, Debug)]
@@ -106,6 +109,52 @@ pub fn keep_job(rows: Rows, nv12: &[u8]) -> Vec<u8> {
     }
     pack.run(nv12);
     pack.0
+}
+
+/// The job that makes the live picture's frame in the formats asked for. The
+/// JPEG is tried from the quality at place `from` of [`QUALITIES`] down.
+pub fn stream_job(rows: Rows, nv12: &[u8], jpeg: bool, rgb: bool, from: usize) -> Vec<u8> {
+    let mut pack = Pack::default();
+    for number in [STREAM, rows.width, rows.height, rows.pitch, rows.uv_offset, u32::from(jpeg), u32::from(rgb), from as u32] {
+        pack.number(number);
+    }
+    pack.run(nv12);
+    pack.0
+}
+
+/// What `stream_job` answered: the place of the quality that fitted, and the
+/// frame in each format asked for.
+pub fn streamed(bytes: &[u8]) -> Result<(usize, Option<Made>, Option<Made>), String> {
+    let mut unpack = Unpack(bytes);
+    let (place, jpeg, rgb) = (unpack.number()? as usize, unpack.number()? == 1, unpack.number()? == 1);
+    let mut pictures = made(unpack.0)?.into_iter();
+    Ok((place, if jpeg { pictures.next() } else { None }, if rgb { pictures.next() } else { None }))
+}
+
+fn stream(unpack: &mut Unpack) -> Result<Vec<u8>, String> {
+    let rows = Rows { width: unpack.number()?, height: unpack.number()?, pitch: unpack.number()?, uv_offset: unpack.number()? };
+    let (jpeg, rgb, from) = (unpack.number()? == 1, unpack.number()? == 1, unpack.number()? as usize);
+    let picture = rgb_of(rows, unpack.run()?, live::MOST)?;
+    let from = from.min(QUALITIES.len() - 1);
+    let (place, bytes) = if jpeg { jpeg_from(&picture, MAX_PICTURE, from)? } else { (from, Vec::new()) };
+    let mut pack = Pack::default();
+    for number in [place as u32, u32::from(jpeg), u32::from(rgb)] {
+        pack.number(number);
+    }
+    let mut add = |size: (u32, u32), bytes: &[u8]| {
+        pack.number(size.0);
+        pack.number(size.1);
+        pack.run(bytes);
+    };
+    if jpeg {
+        add(picture.dimensions(), &bytes);
+    }
+    if rgb {
+        let size = uncompressed(picture.dimensions());
+        let sized = if size == picture.dimensions() { picture } else { imageops::resize(&picture, size.0, size.1, FilterType::Triangle) };
+        add(size, sized.as_raw());
+    }
+    Ok(pack.0)
 }
 
 /// The job that makes `orders`, each with its look's JPEG, empty for none.
@@ -140,7 +189,7 @@ pub fn run(input: &[u8]) -> Result<Vec<u8>, String> {
     match unpack.number()? {
         KEEP => {
             let rows = Rows { width: unpack.number()?, height: unpack.number()?, pitch: unpack.number()?, uv_offset: unpack.number()? };
-            let mut picture = rgb_of(rows, unpack.run()?)?;
+            let mut picture = rgb_of(rows, unpack.run()?, (MOST, MOST))?;
             loop {
                 match jpeg_within(&picture, MOST_JPEG) {
                     // A picture as full as noise is kept smaller.
@@ -163,6 +212,7 @@ pub fn run(input: &[u8]) -> Result<Vec<u8>, String> {
             }
             Ok(pack.0)
         }
+        STREAM => stream(&mut unpack),
         other => Err(format!("no job {other}")),
     }
 }
@@ -172,26 +222,40 @@ fn make(number: u8, kept: &[u8], jpeg: bool, within: (u32, u32), keep_shape: boo
     // A look with no picture, or one that doesn't open, shows its number.
     let kept = image::load_from_memory_with_format(kept, ImageFormat::Jpeg);
     let picture = kept.map_or_else(|_| card(number, KEPT), image::DynamicImage::into_rgb8);
-    let mut size = if keep_shape { fitted(picture.dimensions(), within) } else { within };
-    // Uncompressed, a wide picture passes what one message carries.
-    while !jpeg && (size.0 * size.1 * 3) as usize > MAX_PICTURE {
-        size = (size.0 * 7 / 8, size.1 * 7 / 8);
-    }
+    let size = if keep_shape { fitted(picture.dimensions(), within) } else { within };
+    let size = if jpeg { size } else { uncompressed(size) };
     let sized = if size == picture.dimensions() { picture } else { imageops::resize(&picture, size.0, size.1, FilterType::Triangle) };
     let (width, height) = (sized.width() as u16, sized.height() as u16);
     let bytes = if jpeg { jpeg_within(&sized, MAX_PICTURE)? } else { sized.into_raw() };
     Ok(Made { width, height, bytes })
 }
 
+/// Uncompressed, a wide picture passes what one message carries: it goes
+/// smaller until it fits.
+fn uncompressed(mut size: (u32, u32)) -> (u32, u32) {
+    while (size.0 * size.1 * 3) as usize > MAX_PICTURE {
+        size = (size.0 * 7 / 8, size.1 * 7 / 8);
+    }
+    size
+}
+
+/// The qualities a JPEG is tried at, the best first.
+pub const QUALITIES: [u8; 6] = [85, 70, 50, 30, 15, 5];
+
 /// `picture` as a JPEG of at most `most` bytes, as good as fits.
 fn jpeg_within(picture: &RgbImage, most: usize) -> Result<Vec<u8>, String> {
-    for quality in [85, 70, 50, 30, 15, 5] {
+    jpeg_from(picture, most, 0).map(|(_, bytes)| bytes)
+}
+
+/// The same from the quality at place `from` down, with the place that fits.
+fn jpeg_from(picture: &RgbImage, most: usize, from: usize) -> Result<(usize, Vec<u8>), String> {
+    for (place, quality) in QUALITIES.into_iter().enumerate().skip(from) {
         let mut bytes = Vec::new();
         JpegEncoder::new_with_quality(&mut bytes, quality)
             .encode(picture.as_raw(), picture.width(), picture.height(), ExtendedColorType::Rgb8)
             .map_err(|error| error.to_string())?;
         if bytes.len() <= most {
-            return Ok(bytes);
+            return Ok((place, bytes));
         }
     }
     Err(format!("the picture passes {most} bytes at every quality"))
@@ -206,24 +270,34 @@ fn srgb_of(colour: f32) -> u8 {
     (shown * 255.0).round() as u8
 }
 
+/// [`srgb_of`] at [`STEPS`] places from 0 to 1, four to each of a byte's.
+const STEPS: usize = 1024;
+
+thread_local! {
+    static SRGB: Vec<u8> = (0..STEPS).map(|step| srgb_of(step as f32 / (STEPS - 1) as f32)).collect();
+}
+
 /// The host's NV12 (BT.709, limited range) as red, green and blue.
-fn rgb_of(rows: Rows, nv12: &[u8]) -> Result<RgbImage, String> {
+fn rgb_of(rows: Rows, nv12: &[u8], most: (u32, u32)) -> Result<RgbImage, String> {
     let Rows { width, height, pitch, uv_offset } = rows;
     let (columns, lines, pitch, uv_offset) = (width as usize, height as usize, pitch as usize, uv_offset as usize);
     let short = pitch < columns || nv12.len() < uv_offset + pitch * (lines / 2) || uv_offset < pitch * lines;
-    if short || width > MOST || height > MOST || width % 2 != 0 || height % 2 != 0 || width == 0 || height == 0 {
+    if short || width > most.0 || height > most.1 || width % 2 != 0 || height % 2 != 0 || width == 0 || height == 0 {
         return Err(format!("a frame of {width} by {height} that its {} bytes do not hold", nv12.len()));
     }
     let mut rgb = Vec::with_capacity(columns * lines * 3);
-    for line in 0..lines {
-        for column in 0..columns {
-            let luma = (f32::from(nv12[line * pitch + column]) - 16.0) / 219.0;
-            let at = uv_offset + line / 2 * pitch + column / 2 * 2;
-            let (blue, red) = ((f32::from(nv12[at]) - 128.0) / 224.0, (f32::from(nv12[at + 1]) - 128.0) / 224.0);
-            let colours = [luma + 1.5748 * red, luma - 0.187_324 * blue - 0.468_124 * red, luma + 1.8556 * blue];
-            rgb.extend(colours.map(srgb_of));
+    SRGB.with(|srgb| {
+        let shown = |colour: f32| srgb[(colour.clamp(0.0, 1.0) * (STEPS - 1) as f32 + 0.5) as usize];
+        for line in 0..lines {
+            for column in 0..columns {
+                let luma = (f32::from(nv12[line * pitch + column]) - 16.0) / 219.0;
+                let at = uv_offset + line / 2 * pitch + column / 2 * 2;
+                let (blue, red) = ((f32::from(nv12[at]) - 128.0) / 224.0, (f32::from(nv12[at + 1]) - 128.0) / 224.0);
+                let colours = [luma + 1.5748 * red, luma - 0.187_324 * blue - 0.468_124 * red, luma + 1.8556 * blue];
+                rgb.extend(colours.map(shown));
+            }
         }
-    }
+    });
     RgbImage::from_raw(width, height, rgb).ok_or_else(|| "a frame of another size".into())
 }
 
@@ -280,7 +354,8 @@ mod tests {
     #[test]
     fn a_frame_becomes_a_looks_jpeg_with_its_colours() {
         let rows = Rows { width: 256, height: 144, pitch: 256, uv_offset: 256 * 144 };
-        // BT.709's red, green, blue, white and black, in limited range.
+        // BT.709's red, green, blue, white and black, in limited range. Near black sRGB
+        // rises three times as fast, so a packed step of rounding shows as more.
         for (yuv, colour) in [
             ((63, 102, 240), [255, 0, 0]),
             ((173, 42, 26), [0, 255, 0]),
@@ -294,7 +369,7 @@ mod tests {
             assert_eq!((made.width, made.height), (196, 110), "uncompressed, it goes smaller to fit one message");
             assert_eq!(made.bytes.len(), 196 * 110 * 3);
             let middle = &made.bytes[made.bytes.len() / 2 / 3 * 3..][..3];
-            assert!(middle.iter().zip(colour).all(|(have, want): (&u8, u8)| have.abs_diff(want) <= 4), "{middle:?} for {colour:?}");
+            assert!(middle.iter().zip(colour).all(|(have, want): (&u8, u8)| have.abs_diff(want) <= 5), "{middle:?} for {colour:?}");
         }
         assert!(run(&keep_job(rows, &[0; 100])).is_err());
         assert!(run(&keep_job(Rows { pitch: 8, ..rows }, &frame(rows, 1, 1, 1))).is_err());
@@ -319,6 +394,29 @@ mod tests {
         let made = one(order(Format::Jpeg, 256, 256, false), jpeg);
         assert_eq!((made.width, made.height), (256, 256), "a desk has the size it asked for all the same");
         assert!(made.bytes.len() <= MAX_PICTURE);
+    }
+
+    #[test]
+    fn a_live_frame_fits_one_datagram_in_each_format() {
+        let rows = Rows { width: 640, height: 360, pitch: 768, uv_offset: 768 * 360 };
+        let both = |bytes: &[u8], from: usize| streamed(&run(&stream_job(rows, bytes, true, true, from)).unwrap()).unwrap();
+        let (place, jpeg, rgb) = both(&frame(rows, 63, 102, 240), 0);
+        let (jpeg, rgb) = (jpeg.unwrap(), rgb.unwrap());
+        assert_eq!((place, jpeg.width, jpeg.height), (0, 640, 360));
+        let open = image::load_from_memory_with_format(&jpeg.bytes, ImageFormat::Jpeg).unwrap().into_rgb8();
+        assert!(open.get_pixel(320, 180).0.iter().zip([255, 0, 0]).all(|(have, want): (&u8, u8)| have.abs_diff(want) <= 4));
+        assert_eq!(rgb.bytes.len(), usize::from(rgb.width) * usize::from(rgb.height) * 3);
+        assert!(rgb.bytes.len() <= MAX_PICTURE && rgb.width > 180, "{} by {}", rgb.width, rgb.height);
+        // The fullest picture goes down in quality, and the next one starts there.
+        let mut seed = 1_u32;
+        let noise: Vec<u8> = (0..768 * 540).map(|_| { seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223); (seed >> 24) as u8 }).collect();
+        let (place, jpeg, _) = both(&noise, 0);
+        let jpeg = jpeg.unwrap();
+        assert!(place > 0 && jpeg.bytes.len() <= MAX_PICTURE, "{place}: {}", jpeg.bytes.len());
+        assert_eq!(both(&noise, place).1, Some(jpeg));
+        let (place, jpeg, rgb) = streamed(&run(&stream_job(rows, &noise, false, true, 9)).unwrap()).unwrap();
+        assert!(place < QUALITIES.len() && jpeg.is_none() && rgb.is_some());
+        assert!(run(&stream_job(Rows { width: 642, ..rows }, &noise, true, false, 0)).is_err());
     }
 
     #[test]

@@ -91,6 +91,21 @@ pub struct Wanted {
     pub keep_shape: bool,
 }
 
+/// The live picture a desk asks for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StreamAsk {
+    pub source: u16,
+    /// The version it asks in, which the frames come in.
+    pub msex: Msex,
+    /// None for a format this server does not make.
+    pub format: Option<Format>,
+    pub width: u16,
+    pub height: u16,
+    pub fps: u8,
+    /// How long it stands; 0 is one frame alone.
+    pub seconds: u8,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Heard {
     /// The desk's name.
@@ -105,6 +120,8 @@ pub enum Heard {
     ElementPictures { wanted: Wanted, kind: u8, folder: FolderId, numbers: Vec<u8> },
     /// The live pictures it could ask for.
     Sources,
+    /// A live picture, for a while.
+    Stream(StreamAsk),
     /// An MSEX message this server does not know, or one cut short.
     Unknown { cookie: [u8; 4], cut_short: bool },
     /// A message of another layer, or a part of a longer one: left alone.
@@ -264,6 +281,15 @@ fn msex(version: Msex, cookie: &[u8; 4], body: &mut Reader) -> Option<Option<Hea
             numbers: body.numbers(version)?,
         },
         b"GVSr" => Heard::Sources,
+        b"RqSt" => Heard::Stream(StreamAsk {
+            source: body.u16()?,
+            msex: version,
+            format: Format::of(body.four()?),
+            width: body.u16()?,
+            height: body.u16()?,
+            fps: body.u8()?,
+            seconds: body.u8()?,
+        }),
         _ => return Some(None),
     }))
 }
@@ -393,11 +419,7 @@ pub fn server(msex: Msex, request: u16, server: &Server) -> Vec<u8> {
         return writer.done();
     }
     let mut writer = Writer::msex(msex, b"SInf", request);
-    let mut id = [b'0'; 36];
-    for (place, letter) in id.iter_mut().zip(server.id.bytes()) {
-        *place = letter;
-    }
-    writer.raw(&id);
+    writer.id(server.id);
     writer.ucs2(server.product);
     writer.raw(&server.version);
     writer.u8(3);
@@ -409,8 +431,9 @@ pub fn server(msex: Msex, request: u16, server: &Server) -> Vec<u8> {
     writer.u8(2);
     writer.raw(b"JPEG");
     writer.raw(b"RGB8");
-    // Live pictures: none are offered, and the list may not be empty.
-    writer.u8(1);
+    // Live pictures.
+    writer.u8(2);
+    writer.raw(b"JPEG");
     writer.raw(b"RGB8");
     writer.u8(1);
     writer.ucs1(server.dmx);
@@ -504,10 +527,34 @@ pub fn refused(request: u16, cookie: [u8; 4]) -> Vec<u8> {
     writer.done()
 }
 
-/// The live pictures offered: none.
-pub fn sources(msex: Msex, request: u16) -> Vec<u8> {
+/// The one live picture this server has: what the layers together put out.
+pub const OUTPUT: u16 = 1;
+
+/// The live pictures offered: the output at its size, or none.
+pub fn sources(msex: Msex, request: u16, output: Option<(u16, u16)>) -> Vec<u8> {
     let mut writer = Writer::msex(msex, b"VSrc", request);
-    writer.u16(0);
+    writer.u16(u16::from(output.is_some()));
+    if let Some((width, height)) = output {
+        writer.u16(OUTPUT);
+        writer.ucs2("Output");
+        // The first physical output, and no one layer.
+        writer.raw(&[0, 0xff]);
+        writer.u16(0);
+        writer.u16(width);
+        writer.u16(height);
+    }
+    writer.done()
+}
+
+/// One frame of the live picture, for the multicast groups. From 1.2 on it
+/// says which server's it is.
+pub fn frame(msex: Msex, id: &str, picture: &Picture) -> Vec<u8> {
+    let mut writer = Writer::msex(msex, b"StFr", 0);
+    if msex == Msex::V1_2 {
+        writer.id(id);
+    }
+    writer.u16(OUTPUT);
+    writer.picture(msex, picture);
     writer.done()
 }
 
@@ -520,6 +567,15 @@ pub struct Picture<'a> {
 }
 
 impl Writer {
+    /// A server's 36 letters.
+    fn id(&mut self, id: &str) {
+        let mut letters = [b'0'; 36];
+        for (place, letter) in letters.iter_mut().zip(id.bytes()) {
+            *place = letter;
+        }
+        self.raw(&letters);
+    }
+
     fn picture(&mut self, msex: Msex, picture: &Picture) {
         self.raw(picture.format.cookie());
         self.u16(picture.width);
@@ -553,6 +609,8 @@ pub fn element_picture(msex: Msex, request: u16, number: u8, picture: &Picture) 
 }
 
 const _: () = assert!(MAX_PICTURE + MSEX_HEADER + 16 <= 65_536);
+/// A frame is one datagram, which carries 65,507 bytes at most.
+const _: () = assert!(MAX_PICTURE + MSEX_HEADER + 36 + 2 + 10 <= 65_507);
 
 #[cfg(test)]
 #[path = "wire_tests.rs"]

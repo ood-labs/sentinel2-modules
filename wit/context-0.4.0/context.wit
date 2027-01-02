@@ -1,0 +1,35 @@
+package sentinel:context@0.4.0;
+
+// The picture an evaluation draws. An export can
+// blend several pictures into each frame it saves, each at a moment and a part
+// of a pixel of its own, so fast things blur and edges come out smooth. 0.1.0
+// to 0.3.0 are unchanged and a module imports each at its version.
+interface picture {
+    use sentinel:graphics/types@0.2.0.{diagnostic};
+
+    record place {
+        // Which of the frame's pictures this is, and how many it has: 0 of 1
+        // in the live app and in every evaluation that moves the show.
+        index: u32,
+        count: u32,
+        // This evaluation draws a picture and moves nothing: it lies between
+        // two evaluations of the show, or gives the last one's picture once
+        // more before the show goes on. Draw what you keep as it stands at the
+        // evaluation's `time`, and count, age or send nothing. What is written
+        // into a persistent buffer or texture here is left out, and the state
+        // returned is not kept.
+        between: bool,
+    }
+
+    // The same for every call in an evaluation. Preparation has none.
+    current: func() -> result<place, diagnostic>;
+
+    // From where within a pixel the picture is looked at: x to the right and y
+    // down, in pixels of the node's own picture, each -0.5 to 0.5, from every
+    // pixel's middle. 0 and 0 in the live app and for the first of a frame's
+    // pictures. A flat picture adds it to the place it draws at; a camera moves
+    // its picture by `-2 * x / width` and `2 * y / height` after the
+    // projection. An export's answer names the modules that ask for it in
+    // `smooth_edges`, so ask only where the picture moves by it.
+    offset: func() -> result<tuple<f32, f32>, diagnostic>;
+}

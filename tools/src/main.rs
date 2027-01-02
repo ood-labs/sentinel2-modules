@@ -14,7 +14,7 @@ cargo module install <module>   builds it and puts it into your Sentinel 2
 cargo module remove <module>    takes it out again";
 const OURS: &str = ".from-sentinel2-modules";
 /// What a module's folder holds for its author alone.
-const FOR_THE_AUTHOR: [&str; 8] = ["src", "wit", "target", "tests", "fixtures", "Cargo.toml", "Cargo.lock", "README.md"];
+const FOR_THE_AUTHOR: [&str; 9] = ["src", "wit", "target", "tests", "fixtures", "Cargo.toml", "Cargo.lock", "README.md", "picture.png"];
 
 type Outcome<T> = Result<T, String>;
 
@@ -63,6 +63,12 @@ fn cargo(arguments: &[&str], module: &Path) -> Outcome<()> {
     }
 }
 
+/// The libraries stay at the versions in `Cargo.lock`. A new module has none yet: its first build writes it.
+fn with_lock<'a>(arguments: &[&'a str], folder: &Path) -> Vec<&'a str> {
+    let locked = folder.join("Cargo.lock").is_file().then_some("--locked");
+    arguments.iter().copied().chain(locked).collect()
+}
+
 fn component_is_there() -> bool {
     Command::new("cargo").args(["component", "--version"]).output().is_ok_and(|output| output.status.success())
 }
@@ -83,7 +89,7 @@ fn build(name: &str) -> Outcome<Option<PathBuf>> {
                     cargo install cargo-component --version 0.21.1 --locked"
             .into());
     }
-    cargo(&["component", "build", "--release", "--locked"], &folder)?;
+    cargo(&with_lock(&["component", "build", "--release"], &folder), &folder)?;
     let target = env::var_os("CARGO_TARGET_DIR").map_or_else(|| folder.join("target"), |set| root().join(set));
     let built = target.join("wasm32-wasip1").join("release").join(format!("{}.wasm", name.replace('-', "_")));
     if built.is_file() {
@@ -101,7 +107,7 @@ fn test(name: &str) -> Outcome<()> {
     if !folder.join("src/bindings.rs").is_file() {
         build(name)?; // it writes src/bindings.rs, which the tests need too
     }
-    cargo(&["test", "--locked"], &folder)
+    cargo(&with_lock(&["test"], &folder), &folder)
 }
 
 fn home() -> Outcome<PathBuf> {

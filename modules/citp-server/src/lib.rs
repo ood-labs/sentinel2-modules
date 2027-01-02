@@ -35,6 +35,7 @@
 #[allow(warnings)]
 mod bindings;
 mod desk;
+mod live;
 mod shelf;
 mod thumb;
 mod wire;
@@ -63,9 +64,10 @@ use bindings::sentinel::node_context::context;
 use bindings::sentinel::state::params;
 use bindings::sentinel::state::types::Value;
 use desk::{Desk, Shown};
+use live::Live;
 use shelf::{look_number, Change, Shelf, Watch};
 use thumb::{Made, Order, Rows, BATCH, KEPT};
-use wire::Server;
+use wire::{Format, Picture, Server};
 
 const LOOK: &str = "look";
 const FOLDER: &str = "Looks";
@@ -84,6 +86,11 @@ const PICTURES_A_SECOND: f64 = 20.0;
 /// The pictures made that are held for the next desk that asks.
 const HELD_BYTES: usize = 4 * 1024 * 1024;
 const READ_LIMIT: u32 = 64;
+/// The live picture's frames on their way from the GPU at most: where the
+/// project's frames are slow, one alone would leave out most that are due.
+const UNDER_WAY: usize = 2;
+/// The live picture's frames between two tries at a better quality.
+const BETTER_AFTER: u64 = 30;
 
 /// Names a server by its project and node.
 const NAMESPACE: sentinel_dmx::cid::Uuid = [
@@ -97,8 +104,9 @@ const USAGE_STORAGE_BINDING: u32 = 1 << 3;
 const BUFFER_COPY_SRC: u32 = 1 << 2;
 const BUFFER_STORAGE: u32 = 1 << 7;
 
-/// The picture made small: each texel the mean of 64 samples over the part of
-/// the look it stands for, over black where the look is clear.
+/// The picture made small: each texel the mean of samples over the part of the
+/// look it stands for, one for every two of the look's texels each way and 64
+/// at most, over black where the look is clear.
 const SHRINK_WGSL: &str = r#"
 @group(0) @binding(0) var source: texture_2d<f32>;
 @group(0) @binding(1) var smooth_: sampler;
@@ -110,14 +118,15 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     if (id.x >= size.x || id.y >= size.y) {
         return;
     }
+    let taps = clamp((textureDimensions(source) + 2u * size - 1u) / (2u * size), vec2<u32>(1u), vec2<u32>(8u));
     var sum = vec3<f32>(0.0);
-    for (var y = 0u; y < 8u; y++) {
-        for (var x = 0u; x < 8u; x++) {
-            let at = (vec2<f32>(id.xy) + (vec2<f32>(f32(x), f32(y)) + 0.5) / 8.0) / vec2<f32>(size);
+    for (var y = 0u; y < taps.y; y++) {
+        for (var x = 0u; x < taps.x; x++) {
+            let at = (vec2<f32>(id.xy) + (vec2<f32>(f32(x), f32(y)) + 0.5) / vec2<f32>(taps)) / vec2<f32>(size);
             sum += textureSampleLevel(source, smooth_, at, 0.0).rgb;
         }
     }
-    textureStore(target_, vec2<i32>(id.xy), vec4<f32>(sum / 64.0, 1.0));
+    textureStore(target_, vec2<i32>(id.xy), vec4<f32>(sum / f32(taps.x * taps.y), 1.0));
 }
 "#;
 
@@ -129,15 +138,49 @@ thread_local! {
 struct Gpu {
     shader: Option<u32>,
     sampler: Option<u32>,
-    small: Option<(u32, (u32, u32))>,
+    looks: Small,
+    live: Small,
+}
+
+/// Where one kind of picture is drawn small and packed.
+#[derive(Default)]
+struct Small {
+    texture: Option<(u32, (u32, u32))>,
     frame: Option<(u32, u64)>,
 }
 
-/// A picture on its way from the GPU to the shelf.
-struct Taking {
-    number: u8,
+impl Small {
+    fn free(&mut self) {
+        if let Some((texture, _)) = self.texture.take() {
+            let _ = gpu::destroy_texture(texture);
+        }
+        if let Some((frame, _)) = self.frame.take() {
+            let _ = gpu::destroy_buffer(frame);
+        }
+    }
+}
+
+/// A picture on its way from the GPU.
+struct Read {
     ticket: u32,
     rows: Rows,
+}
+
+/// One on its way to the shelf.
+struct Taking {
+    number: u8,
+    read: Read,
+}
+
+/// The live picture's frames: [`UNDER_WAY`] on the GPU, the oldest first, and one with the worker at most.
+#[derive(Default)]
+struct Streamed {
+    rules: Live,
+    reading: VecDeque<(live::Frame, Read)>,
+    work: Option<(u32, live::Frame)>,
+    /// The place of the JPEG's quality, and the frames since a better try.
+    quality: (usize, u64),
+    note: String,
 }
 
 enum Work {
@@ -170,6 +213,7 @@ struct Node {
     work: Option<(u32, Work)>,
     /// Pictures made, the last used last; none for one that could not be.
     held: VecDeque<(Order, Option<Rc<Made>>)>,
+    stream: Streamed,
     served: Option<Served>,
     desks: Vec<Desk>,
     interfaces: Option<(u64, Result<Vec<NetworkInterface>, String>)>,
@@ -244,11 +288,16 @@ fn own_id() -> Option<String> {
 }
 
 impl Gpu {
-    /// Draws the look small and asks for its bytes.
+    /// Draws the look small, to be kept.
     fn take(&mut self, number: u8) -> Result<Taking, String> {
-        let look = gpu::get_input_texture(LOOK).map_err(|error| error.message)?;
         let extent = context::input_extent(LOOK).map_err(|error| error.message)?.ok_or("the look has no picture yet")?;
-        let (width, height) = thumb::fitted((extent.width, extent.height), KEPT);
+        let read = self.draw(false, thumb::fitted((extent.width, extent.height), KEPT), KEPT)?;
+        Ok(Taking { number, read })
+    }
+
+    /// Draws the look at `size`, `within` at most, and asks for its bytes.
+    fn draw(&mut self, live: bool, (width, height): (u32, u32), within: (u32, u32)) -> Result<Read, String> {
+        let look = gpu::get_input_texture(LOOK).map_err(|error| error.message)?;
         let shader = match self.shader {
             Some(shader) => shader,
             None => *self.shader.insert(gpu::register_shader("citp-server", SHRINK_WGSL).map_err(|error| error.message)?),
@@ -259,27 +308,28 @@ impl Gpu {
                 gpu::allocate_sampler(SamplerFilter::Linear, SamplerWrap::ClampToEdge).map_err(|error| error.message)?,
             ),
         };
-        let small = match self.small {
+        let to = if live { &mut self.live } else { &mut self.looks };
+        let small = match to.texture {
             Some((small, size)) if size == (width, height) => small,
             other => {
                 if let Some((old, _)) = other {
                     let _ = gpu::destroy_texture(old);
-                    self.small = None;
+                    to.texture = None;
                 }
                 let usage = USAGE_STORAGE_BINDING | USAGE_TEXTURE_BINDING | USAGE_COPY_SRC;
                 let small = gpu::allocate_texture(Extent3d { width, height, depth: 1 }, TextureFormat::Rgba16Float, usage)
                     .map_err(|error| error.message)?;
-                self.small = Some((small, (width, height)));
+                to.texture = Some((small, (width, height)));
                 small
             }
         };
         // Every size here packs into the largest one's rows.
-        let most = u64::from(KEPT.0.next_multiple_of(256)) * u64::from(KEPT.1) * 3 / 2;
-        let frame = match self.frame {
+        let most = u64::from(within.0.next_multiple_of(256)) * u64::from(within.1) * 3 / 2;
+        let frame = match to.frame {
             Some((frame, _)) => frame,
             None => {
                 let frame = gpu::allocate_buffer(most, BUFFER_STORAGE | BUFFER_COPY_SRC).map_err(|error| error.message)?;
-                self.frame = Some((frame, 0));
+                to.frame = Some((frame, 0));
                 frame
             }
         };
@@ -292,12 +342,17 @@ impl Gpu {
         let groups = Extent3d { width: width.div_ceil(8), height: height.div_ceil(8), depth: 1 };
         gpu::dispatch_compute(shader, &bindings, groups).map_err(|error| error.message)?;
         let layout = packed::pack_nv12(small, frame, Region { x: 0, y: 0, width, height }).map_err(|error| error.message)?;
-        let generation = self.frame.map_or(1, |(_, generation)| generation + 1);
-        self.frame = Some((frame, generation));
+        let generation = to.frame.map_or(1, |(_, generation)| generation + 1);
+        to.frame = Some((frame, generation));
         let ticket = buffer_transfer::read_request(frame, 0, layout.size, generation).map_err(|error| error.message)?;
         let rows = Rows { width, height, pitch: layout.pitch, uv_offset: layout.uv_offset as u32 };
-        Ok(Taking { number, ticket, rows })
+        Ok(Read { ticket, rows })
     }
+}
+
+/// How far the multicast goes: the picked network and no further, and from this computer's own address nowhere else.
+fn ttl(address: &str) -> u8 {
+    u8::from(!address.parse::<std::net::Ipv4Addr>().is_ok_and(|address| address.is_loopback()))
 }
 
 /// Why it doesn't serve: the word Sentinel shows on the card, its short cause, and the whole of it.
@@ -358,15 +413,15 @@ impl Node {
             return;
         }
         if let Some(taking) = self.taking.take() {
-            match buffer_transfer::read_poll(taking.ticket) {
+            match buffer_transfer::read_poll(taking.read.ticket) {
                 Ok(None) => self.taking = Some(taking),
                 Ok(Some(read)) => {
-                    let _ = buffer_transfer::read_release(taking.ticket);
-                    let job = thumb::keep_job(taking.rows, &read.bytes);
+                    let _ = buffer_transfer::read_release(taking.read.ticket);
+                    let job = thumb::keep_job(taking.read.rows, &read.bytes);
                     self.submit(job, Work::Keep(taking.number));
                 }
                 Err(error) => {
-                    let _ = buffer_transfer::read_release(taking.ticket);
+                    let _ = buffer_transfer::read_release(taking.read.ticket);
                     self.note = format!("Look {} isn't pictured: {}", taking.number, error.message);
                 }
             }
@@ -446,6 +501,102 @@ impl Node {
         self.submit(thumb::make_job(&with), Work::Make(orders));
     }
 
+    /// The live picture, while a desk asks for it: what the GPU and the worker
+    /// finished goes on, then the frame that is due is drawn. Never waited for.
+    fn stream(&mut self, on: bool, now: u64) {
+        let stream = &mut self.stream;
+        let here = |desk: u32| self.desks.iter().any(|one| one.id == desk);
+        stream.rules.keep(now, here);
+        if !on || self.served.is_none() {
+            stream.rules.stop();
+        }
+        if stream.rules.desks() == 0 {
+            // What was under way for nobody is let go.
+            for (_, read) in stream.reading.drain(..) {
+                let _ = buffer_transfer::read_release(read.ticket);
+            }
+            if let Some((handle, _)) = stream.work.take() {
+                let _ = background::cancel(handle);
+            }
+            self.gpu.live.free();
+            stream.note.clear();
+            return;
+        }
+        self.send_frame();
+        let stream = &mut self.stream;
+        if stream.work.is_none() {
+            if let Some((frame, read)) = stream.reading.pop_front() {
+                match buffer_transfer::read_poll(read.ticket) {
+                    Ok(None) => stream.reading.push_front((frame, read)),
+                    Ok(Some(bytes)) => {
+                        let _ = buffer_transfer::read_release(read.ticket);
+                        let asked = |format: Format| frame.forms.iter().any(|(form, _)| *form == format);
+                        let (place, tried) = stream.quality;
+                        let from = if tried >= BETTER_AFTER { place.saturating_sub(1) } else { place };
+                        stream.quality.1 = if tried >= BETTER_AFTER { 0 } else { tried + 1 };
+                        let job = thumb::stream_job(read.rows, &bytes.bytes, asked(Format::Jpeg), asked(Format::Rgb8), from);
+                        match background::submit(&job) {
+                            Ok(handle) => stream.work = Some((handle, frame)),
+                            Err(error) => stream.note = error.message,
+                        }
+                    }
+                    Err(error) => {
+                        let _ = buffer_transfer::read_release(read.ticket);
+                        stream.note = error.message;
+                    }
+                }
+            }
+        }
+        let Ok(Some(extent)) = context::input_extent(LOOK) else { return };
+        let busy = stream.reading.len() >= UNDER_WAY;
+        if let Some(frame) = stream.rules.next((extent.width, extent.height), busy, now) {
+            match self.gpu.draw(true, frame.size, live::MOST) {
+                Ok(read) => stream.reading.push_back((frame, read)),
+                Err(why) => stream.note = why,
+            }
+        }
+    }
+
+    /// Sends the frame the worker finished, in each form it was asked for, to
+    /// both groups.
+    fn send_frame(&mut self) {
+        let stream = &mut self.stream;
+        let (Some((handle, frame)), Some(served)) = (stream.work.take(), &self.served) else { return };
+        let done = match background::poll(handle) {
+            Ok(background::JobState::Pending) => {
+                stream.work = Some((handle, frame));
+                return;
+            }
+            Ok(background::JobState::Done(bytes)) => thumb::streamed(&bytes),
+            Ok(background::JobState::Cancelled) => Err("it was stopped".to_string()),
+            Ok(background::JobState::Failed(error)) | Err(error) => Err(error.message),
+        };
+        let (place, jpeg, rgb) = match done {
+            Ok(done) => done,
+            Err(why) => {
+                stream.note = why;
+                return;
+            }
+        };
+        if place != stream.quality.0 {
+            stream.quality = (place, 0);
+        }
+        let mut bytes = 0;
+        stream.note.clear();
+        for (format, msex) in &frame.forms {
+            let Some(made) = (if *format == Format::Jpeg { &jpeg } else { &rgb }) else { continue };
+            let picture = Picture { format: *format, width: made.width, height: made.height, bytes: &made.bytes };
+            let message = wire::frame(*msex, &self.id, &picture);
+            for group in GROUPS {
+                match udp::send(served.socket, &udp::Endpoint { address: group.into(), port: PORT }, &message) {
+                    Ok(_) => bytes += message.len(),
+                    Err(error) => stream.note = error.message,
+                }
+            }
+        }
+        stream.rules.went(&frame, bytes);
+    }
+
     fn refresh_interfaces(&mut self, now: u64) {
         if self.interfaces.as_ref().is_none_or(|(at, _)| now.saturating_sub(*at) >= SECOND_NS) {
             self.interfaces = Some((now, network_interfaces::local_interfaces().map_err(|error| error.message)));
@@ -522,7 +673,7 @@ impl Node {
             reuse_address: false,
             broadcast: false,
             multicast_interface: address.clone(),
-            multicast_ttl: 1,
+            multicast_ttl: ttl(&address),
             multicast_loopback: true,
         };
         let socket = udp::bind(&options).map_err(|error| {
@@ -534,7 +685,7 @@ impl Node {
     }
 
     /// Serves the desks. Answers where it stands, or why it doesn't.
-    fn serve(&mut self, now: u64, on_air: Option<u8>, size: (u16, u16)) -> Result<String, Stop> {
+    fn serve(&mut self, now: u64, on_air: Option<u8>, size: (u16, u16), live: bool) -> Result<String, Stop> {
         let stopped = |message: String| Stop::new("unavailable", "not listening", message);
         let Some(served) = &mut self.served else { return Err(Stop::new("idle", "", "Starting")) };
         let state = links::state(served.link).map_err(|error| stopped(error.message))?;
@@ -567,6 +718,7 @@ impl Node {
             shelf: &self.shelf,
             on_air,
             size,
+            live: live && size.0 > 0,
         };
         self.desks.retain(|desk| state.peers.iter().any(|peer| peer.id == desk.id));
         for peer in &state.peers {
@@ -586,6 +738,11 @@ impl Node {
                 if chunk.gap || desk.hear(&chunk.bytes, &shown).is_err() {
                     gone.push(desk.id);
                 }
+            }
+        }
+        for desk in &mut self.desks {
+            for ask in desk.take_streams() {
+                self.stream.rules.ask(desk.id, &ask, now);
             }
         }
         if now.saturating_sub(self.on_air_said) >= ON_AIR_NS {
@@ -630,6 +787,7 @@ impl Node {
         let Ok(clock) = ports::clock() else { return };
         let now = clock.monotonic_ns;
         let on = params::get_bool("serve").unwrap_or(false);
+        let live = on && params::get_bool("live_picture").unwrap_or(false);
         let network = text("network");
         self.refresh_interfaces(now);
         self.publish_networks(&network);
@@ -667,13 +825,14 @@ impl Node {
             Err(Stop::new("idle", "", "Starting"))
         } else {
             match self.address_of(&network) {
-                Ok(address) => self.stand(address, &name).and_then(|()| self.serve(now, number, size)),
+                Ok(address) => self.stand(address, &name).and_then(|()| self.serve(now, number, size, live)),
                 Err(why) => {
                     self.close();
                     Err(why)
                 }
             }
         };
+        self.stream(live, now);
         self.say(on, served, shown.is_none(), notes);
     }
 
@@ -696,6 +855,15 @@ impl Node {
         if on && !self.note.is_empty() {
             notes.push(self.note.clone());
         }
+        let watching = self.stream.rules.desks();
+        if watching > 0 {
+            let desks = if watching == 1 { "1 desk".to_string() } else { format!("{watching} desks") };
+            let less = if self.stream.rules.held_back { ", less often than asked: the network has no more room for it" } else { "" };
+            notes.push(format!("live picture to {desks}{less}"));
+            if !self.stream.note.is_empty() {
+                notes.push(format!("the live picture isn't sent: {}", self.stream.note));
+            }
+        }
         let line = std::iter::once(message).chain(notes).collect::<Vec<_>>().join("; ");
         // The host draws this one as the word's cause; the whole of it is in the message.
         let message = if served.is_ok() && !self.unsaid.is_empty() { format!("{line}; {}", self.unsaid) } else { line.clone() };
@@ -716,6 +884,12 @@ impl Node {
         self.status("looks", Status::Integer(self.shelf.count() as i64));
         self.status("pictured", Status::Integer(self.shelf.pictures() as i64));
         self.status("pictures_sent", Status::Integer(self.sent as i64));
+        let rules = &self.stream.rules;
+        let (watching, sent, left_out, bytes) = (watching as i64, rules.sent as i64, rules.left_out as i64, rules.bytes_a_second as i64);
+        self.status("live_desks", Status::Integer(watching));
+        self.status("live_frames_sent", Status::Integer(sent));
+        self.status("live_frames_left_out", Status::Integer(left_out));
+        self.status("live_bytes_a_second", Status::Integer(bytes));
         self.status("desks_let_go", Status::Integer(self.ended as i64));
         self.status("messages_cut_short", Status::Integer(self.unread as i64));
     }
@@ -777,5 +951,11 @@ mod tests {
         assert_eq!(dmx_source("sacn", 1, 1), "BSRE1.31/1/1");
         assert_eq!(dmx_source("sacn", 0, 1), "BSRE1.31/1/1", "sACN counts from 1");
         assert_eq!(dmx_source("none", 4, 1), "");
+    }
+
+    #[test]
+    fn on_this_computer_alone_no_multicast_leaves_it() {
+        assert_eq!((ttl("127.0.0.1"), ttl("127.0.0.9")), (0, 0));
+        assert_eq!((ttl("192.0.2.20"), ttl("10.0.0.4")), (1, 1), "the picked network, and no router's other side");
     }
 }

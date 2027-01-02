@@ -7,7 +7,8 @@ struct MeshMaterial {
 }
 struct Extent { middle: vec3<f32>, reach: f32 }
 
-// `eye.w` is 1 where the camera counts in the model's own size.
+// `eye.w` is 1 where the camera counts in the model's own size. `right.w` and `up.w` are how far the picture moves left
+// and up for where within a pixel it is looked at, of 2 across.
 struct Look {
     right: vec4<f32>, up: vec4<f32>, forward: vec4<f32>, eye: vec4<f32>,
     // The height a meter ahead shows, half; the picture's width by its height; the near and far planes.
@@ -69,7 +70,8 @@ fn vs_main(@builtin(vertex_index) i: u32) -> Point {
     let near = look.lens.z;
     let far = look.lens.w;
     var out: Point;
-    out.at = vec4<f32>(dot(look.right.xyz, seen) / (look.lens.x * look.lens.y), dot(look.up.xyz, seen) / look.lens.x,
+    out.at = vec4<f32>(dot(look.right.xyz, seen) / (look.lens.x * look.lens.y) - look.right.w * ahead,
+                       dot(look.up.xyz, seen) / look.lens.x + look.up.w * ahead,
                        far * (ahead - near) / (far - near), ahead);
     out.place = place;
     out.normal = vertex.normal;

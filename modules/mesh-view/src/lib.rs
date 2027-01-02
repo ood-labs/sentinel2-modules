@@ -14,6 +14,7 @@ use std::cell::RefCell;
 
 use bindings::exports::sentinel::lifecycle::lifecycle::Guest;
 use bindings::sentinel::buffers::buffers;
+use bindings::sentinel::context::picture;
 use bindings::sentinel::bundles::bundles;
 use bindings::sentinel::graphics0_3_0::gpu;
 use bindings::sentinel::graphics0_3_0::types::{
@@ -481,6 +482,7 @@ fn camera((width, height): (u32, u32)) -> plan::Camera {
         light: number("light", 0.7),
         turn: number("light_turn", 35.0).to_radians(),
         fill: number("fill", 0.35),
+        within: picture::offset().map_or([0.0; 2], |(x, y)| [x / width.max(1) as f32, y / height.max(1) as f32]),
     }
 }
 

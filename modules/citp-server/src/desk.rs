@@ -6,7 +6,7 @@ use std::collections::VecDeque;
 
 use crate::shelf::{Change, Shelf};
 use crate::thumb::{Made, Order};
-use crate::wire::{self, Broken, Heard, Msex, Picture, Server, Stream, LOOKS, MEDIA, ROOT};
+use crate::wire::{self, Broken, Heard, Msex, Picture, Server, Stream, StreamAsk, LOOKS, MEDIA, OUTPUT, ROOT};
 
 /// The pictures one desk may wait for: every look and the folder, twice.
 const MOST_ASKED: usize = 2 * (crate::shelf::MOST + 1);
@@ -38,6 +38,8 @@ pub struct Shown<'a> {
     pub shelf: &'a Shelf,
     pub on_air: Option<u8>,
     pub size: (u16, u16),
+    /// The live picture is offered, and there is one.
+    pub live: bool,
 }
 
 pub struct Desk {
@@ -52,6 +54,8 @@ pub struct Desk {
     msex: Msex,
     waiting: VecDeque<Vec<u8>>,
     asked: VecDeque<Ask>,
+    /// The live pictures it asked for since they were last taken.
+    streams: Vec<StreamAsk>,
     /// Messages of its own that this server could not read.
     pub cut_short: u64,
 }
@@ -62,7 +66,7 @@ impl Desk {
     pub fn new(id: u32, address: String, came: u64, shown: &Shown) -> Self {
         let waiting = VecDeque::from([wire::name(shown.name), wire::server(Msex::V1_0, 0, &shown.server)]);
         let (stream, asked) = (Stream::default(), VecDeque::new());
-        Self { id, address, name: String::new(), stream, came, spoke: false, msex: Msex::V1_0, waiting, asked, cut_short: 0 }
+        Self { id, address, name: String::new(), stream, came, spoke: false, msex: Msex::V1_0, waiting, asked, streams: Vec::new(), cut_short: 0 }
     }
 
     /// Reads what arrived and answers it. An error ends the connection.
@@ -102,7 +106,16 @@ impl Desk {
                         self.ask(request, msex, Some(number), number, &wanted, shown.shelf);
                     }
                 }
-                Heard::Sources => self.waiting.push_back(wire::sources(msex, request)),
+                Heard::Sources => {
+                    self.speaks(msex);
+                    self.waiting.push_back(wire::sources(msex, request, shown.live.then_some(shown.size)));
+                }
+                Heard::Stream(ask) if shown.live && ask.source == OUTPUT && ask.format.is_some() => {
+                    self.speaks(msex);
+                    self.streams.retain(|held| held.format != ask.format || held.msex != ask.msex);
+                    self.streams.push(ask);
+                }
+                Heard::Stream(_) => self.refuse(request, msex, *b"RqSt"),
                 Heard::Unknown { cookie, cut_short } => {
                     self.cut_short += u64::from(cut_short);
                     self.refuse(request, msex, cookie);
@@ -134,6 +147,11 @@ impl Desk {
         if self.asked.len() < MOST_ASKED {
             self.asked.push_back(Ask { request, msex, number, order });
         }
+    }
+
+    /// The live pictures it asked for since the last time.
+    pub fn take_streams(&mut self) -> Vec<StreamAsk> {
+        std::mem::take(&mut self.streams)
     }
 
     /// The picture it waits for first.
@@ -219,7 +237,7 @@ mod tests {
 
     fn shown(shelf: &Shelf) -> Shown<'_> {
         let server = Server { id: ID, product: "Sentinel 2", version: [1, 0, 0], dmx: "" };
-        Shown { server, name: "Main", folder: "Looks", shelf, on_air: Some(1), size: (1920, 1080) }
+        Shown { server, name: "Main", folder: "Looks", shelf, on_air: Some(1), size: (1920, 1080), live: false }
     }
 
     /// A desk's MSEX message, request 7.
@@ -356,6 +374,30 @@ mod tests {
             desk.hear(&asked(0, b"GVSr", &[]), &shown(&shelf)).unwrap();
         }
         assert!(desk.reads_nothing());
+    }
+
+    #[test]
+    fn a_live_picture_is_asked_for_only_where_one_is_offered() {
+        let shelf = shelf();
+        let ask = |minor: u8, source: u8, format: &[u8; 4], fps: u8| asked(minor, b"RqSt", &[&[source, 0][..], format, &[0x40, 1, 0xb4, 0, fps, 5]].concat());
+        let mut desk = connected(&shelf);
+        desk.hear(&ask(2, 1, b"JPEG", 10), &shown(&shelf)).unwrap();
+        assert_eq!(desk.take_streams(), [], "it is off");
+        is(takes(&mut desk), &[("Nack", 7, 2)]);
+
+        let on = Shown { live: true, ..shown(&shelf) };
+        for message in [asked(2, b"GVSr", &[]), ask(2, 2, b"JPEG", 10), ask(2, 1, b"PNG ", 10), ask(0, 9, b"JPEG", 10)] {
+            desk.hear(&message, &on).unwrap();
+        }
+        is(takes(&mut desk), &[("VSrc", 7, 2), ("Nack", 7, 2), ("Nack", 7, 2)]);
+        assert_eq!(desk.take_streams(), []);
+        for message in [ask(2, 1, b"JPEG", 10), ask(2, 1, b"RGB8", 10), ask(2, 1, b"JPEG", 12)] {
+            desk.hear(&message, &on).unwrap();
+        }
+        let streams: Vec<_> = desk.take_streams().iter().map(|ask| (ask.format.unwrap(), ask.width, ask.fps)).collect();
+        assert_eq!(streams, [(wire::Format::Rgb8, 320, 10), (wire::Format::Jpeg, 320, 12)], "its last word for each format");
+        assert_eq!(desk.take_streams(), []);
+        is(takes(&mut desk), &[]);
     }
 
     #[test]

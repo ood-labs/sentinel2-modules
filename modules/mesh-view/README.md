@@ -2,7 +2,7 @@
 
 Shows a 3D model lit plainly, with its materials, its pictures and a camera you can turn.
 
-Needs Sentinel 2 0.61.2 or later, which brings it too. You only need this copy to change it.
+Needs Sentinel 2 0.62.1 or later, which brings it too. You only need this copy to change it.
 
 ## Use it
 
@@ -25,6 +25,7 @@ See [the first page](../../README.md) for what you need, and [CONTRIBUTING.md](.
 
 Base color, metal and roughness, normals, shadowed corners, glow, glass, and the colors a model holds at its vertices. One lamp and a
 plain room give the light. 4 samples a pixel smooth the edges, and you can turn that off.
+An export that blends several pictures into each frame gets each from a place of its own within a pixel, so edges come out smoother still.
 
 ## What has been tried
 

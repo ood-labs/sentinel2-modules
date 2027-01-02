@@ -8,7 +8,7 @@
 [module]
 name = "citp-server"
 display_name = "CITP Server"
-version = "1.0.2"
+version = "1.1.0"
 category = "output/light"
 search = ["citp", "lighting desk", "media server", "console", "thumbnails"]
 core_api_version = 1
@@ -80,13 +80,21 @@ ui.records.fields = [
 ]
 
 [[parameters]]
+name = "live_picture"
+type = "bool"
+label = "Live Picture"
+description = "Offer the desk what the Switcher puts out now, as a moving picture: at most 640 by 360, 15 a second. It is made only while a desk asks for it, and everyone on that network can see it. Use a wired network."
+default = false
+order = 5
+
+[[parameters]]
 name = "dmx_protocol"
 type = "enum"
 label = "Desk Sends By"
 description = "How the desk sends its Folder and Look channels, told to the desk so it can match its fixture to this server. It changes nothing here: DMX In is what hears them."
 options = ["none", "artnet", "sacn"]
 default = "none"
-order = 5
+order = 6
 group = "Desk's Channels"
 ui = { control = "dropdown", option_labels = { none = "Not said", artnet = "Art-Net", sacn = "sACN" } }
 
@@ -99,7 +107,7 @@ min = 0.0
 max = 63999.0
 step = 1.0
 default = 0
-order = 6
+order = 7
 group = "Desk's Channels"
 randomize = false
 
@@ -112,7 +120,7 @@ min = 1.0
 max = 511.0
 step = 1.0
 default = 1
-order = 7
+order = 8
 group = "Desk's Channels"
 randomize = false
 
@@ -139,7 +147,7 @@ listen_any = true
 listen_interface_from_param = "network"
 
 [permissions."net.udp"]
-reasoning = "Tell lighting desks on that network where the server is, through CITP's two multicast groups"
+reasoning = "Tell lighting desks on that network where the server is and send them the live picture, through CITP's two multicast groups"
 optional = true
 bind = [{ address = "0.0.0.0", port = 0 }]
 multicast_from_grant = true

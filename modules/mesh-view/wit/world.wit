@@ -6,6 +6,8 @@ package sentinel:mesh-view@1.0.0;
 world module {
     import sentinel:state/params@0.1.0;
     import sentinel:node-context/context@0.1.0;
+    // From where within a pixel an export looks at each of a frame's pictures.
+    import sentinel:context/picture@0.4.0;
     import sentinel:graphics/types@0.3.0;
     import sentinel:graphics/gpu@0.3.0;
     import sentinel:graphics/textures@0.7.0;

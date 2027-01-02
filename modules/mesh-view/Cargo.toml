@@ -1,6 +1,6 @@
 [package]
 name = "mesh-view"
-version = "1.1.0"
+version = "1.3.0"
 edition = "2021"
 publish = false
 license = "MIT"
@@ -24,6 +24,7 @@ world = "module"
 [package.metadata.component.target.dependencies]
 "sentinel:buffers" = { path = "../../wit/buffers-0.1.0" }
 "sentinel:bundles" = { path = "../../wit/bundles-1.0.0" }
+"sentinel:context-v4" = { path = "../../wit/context-0.4.0" }
 "sentinel:graphics-v2" = { path = "../../wit/graphics-0.2.0" }
 "sentinel:graphics-v3" = { path = "../../wit/graphics-0.3.0" }
 "sentinel:graphics-v4" = { path = "../../wit/graphics-0.4.0" }

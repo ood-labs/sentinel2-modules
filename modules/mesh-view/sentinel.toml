@@ -5,7 +5,8 @@
 [module]
 name = "mesh-view"
 display_name = "Mesh View"
-version = "1.1.0"
+version = "1.3.0"
+color_rules = 2
 category = "generator/video"
 search = ["3d", "model", "geometry", "render", "camera", "gltf", "glb"]
 core_api_version = 1
@@ -14,6 +15,11 @@ license = "MIT"
 description = "A 3D model lit plainly, with a camera to turn it. Over the picture, W comes closer and S goes back."
 tags = ["starter/media", "3d/view"]
 max_texture_dimension = 8192
+
+# Its picture reads its camera, its light and the model alone, so an export draws
+# it between two steps of the show.
+[evaluation]
+draws_between = true
 
 [[inputs]]
 name = "mesh"
